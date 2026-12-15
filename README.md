@@ -1,0 +1,29 @@
+# Homepage
+
+Launcher desktop pribadi untuk membuka aplikasi dan tool buatan sendiri dari satu tempat, tanpa perlu masuk ke folder tiap project.
+
+**Status:** belum ada kode. Dokumen acuan sudah siap, pengerjaan dimulai dari CP1 (lihat `docs/ROADMAP.md`).
+
+## Ringkasan keputusan
+
+- Launcher desktop dengan **Tauri v2 + Rust**. Tampilan HTML/CSS/JS biasa tanpa framework.
+- Berdiri sendiri: aplikasi yang diluncurkan tetap di repo dan folder masing-masing. Launcher hanya menyimpan **daftar** (nama, jenis, perintah atau URL, folder kerja).
+- Tiga jenis entri: program lokal, URL, dan server lokal + URL.
+- Tampilan hanya mengirim id entri. Rust yang mencari dan menjalankan perintahnya, tanpa shell perantara.
+- Sistem operasi target: Windows 11.
+- Tingkat penerapan guideline: **Ringan**.
+
+## Dokumen
+
+| File | Isi |
+|---|---|
+| `docs/ROADMAP.md` | Acuan tunggal: keputusan terkunci, model ancaman, aturan, daftar CP, pelacak, catatan perubahan |
+| `docs/GUIDELINES.md` | Guideline coding dan Git (versi 1.1) yang dipakai di semua project |
+| `CHANGELOG.md` | Riwayat versi singkat |
+
+## Untuk asisten AI di chat baru
+
+1. Clone repo ini, lalu baca `docs/ROADMAP.md` dan `docs/GUIDELINES.md` sebelum menulis apa pun.
+2. Kerjakan satu CP per chat. Nyatakan perkiraan ukuran di awal.
+3. Kirim hasil sebagai paket dengan `APPLY.md` (guideline bagian 4).
+4. Jangan pernah meminta kredensial atau token GitHub.

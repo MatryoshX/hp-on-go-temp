@@ -1,0 +1,22 @@
+# Build output
+/target
+/src-tauri/target
+/dist
+
+# Dependencies and caches
+node_modules/
+
+# Secrets and temporary files: never commit
+.env
+*.key
+*.tmp
+*.bak
+
+# Local user config of the launcher (personal app list)
+/config.local.*
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
