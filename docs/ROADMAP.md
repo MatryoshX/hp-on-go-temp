@@ -25,6 +25,9 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 | Cara menjalankan | Tanpa shell perantara; perintah dan argumen dipisah |
 | Pemicu dari tampilan | Hanya id entri; Rust mencari perintahnya di konfigurasi |
 | Bahasa | Default guideline bagian 10: kode, komentar, teks program Inggris; dokumen `.md` Indonesia |
+| Repo | `MatryoshX/hp-on-go-temp`, publik |
+| Lisensi | MIT |
+| Node.js | Tidak dipakai; Tauri CLI dipasang lewat Cargo (diusulkan di CP1, menunggu persetujuan pemilik) |
 | Tingkat | Ringan; commit langsung ke `main`; tag `vX.Y.Z` beranotasi untuk rilis |
 | Alat Rust | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `Cargo.lock` terkunci |
 | Skrip check | `scripts/check.ps1` (target hanya Windows); ASCII saja (guideline bagian 12) |
@@ -34,9 +37,6 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 
 | Hal | Diputuskan di |
 |---|---|
-| Nama repo GitHub dan apakah publik | Sebelum push pertama (pemilik) |
-| Lisensi (atau "semua hak dilindungi") bila repo publik | Pemilik, sebelum push pertama |
-| Apakah Node.js benar-benar tidak diperlukan (Tauri CLI via Cargo) | CP1, diperiksa dan dimintakan persetujuan |
 | Format file konfigurasi (TOML, JSON, atau YAML) dan lokasinya | Awal CP2 |
 | Apakah CP5 dipecah | Awal CP5, menurut ukuran |
 
@@ -136,8 +136,8 @@ Berlaku apa adanya dari `docs/GUIDELINES.md`: bagian 3 (workflow CP, penomoran, 
 
 | CP | Status | Tag git | Tanggal |
 |---|---|---|---|
-| Dokumen awal | Menunggu commit pertama | (tanpa tag, commit non-CP) | - |
-| CP1 | Belum dikerjakan | - | - |
+| Dokumen awal | Selesai | (tanpa tag, commit non-CP) | - |
+| CP1 | Menunggu verifikasi pemilik | v0.1.0 | - |
 | CP2 | Belum dikerjakan | - | - |
 | CP3 | Belum dikerjakan | - | - |
 | CP4 | Belum dikerjakan | - | - |
@@ -150,6 +150,7 @@ Belum ada.
 ## 12. Catatan perubahan
 
 - 2026-12-14, dokumen awal: dibuat dari sesi brainstorming. Keputusan: desktop (bukan web) karena halaman web tidak boleh menjalankan program lokal; Tauri v2 + Rust atas pilihan pemilik; tampilan tanpa framework untuk menekan dependensi; bahasa kode dan dokumen memakai default (Avatar Generator akan disamakan kemudian, atas keterangan pemilik); tingkat Ringan. Ukuran tiap CP adalah perkiraan awal, belum diukur. Belum ada kode, sehingga belum ada yang diuji.
+- 2026-12-16, CP1 (v0.1.0): (1) Lisensi MIT, diserahkan pemilik ke asisten; singkat, umum, dan sejalan dengan Tauri (MIT/Apache-2.0). (2) Node.js tidak diperlukan: tampilan berupa file statis dan CLI bisa dipasang lewat Cargo. (3) Dependensi: `tauri` 2 (jendela), `tauri-build` 2 (membuat konteks saat build), `serde_json` 1 (hanya tes, sudah turunan Tauri); fitur bawaan Tauri dipakai apa adanya; turunannya terkunci di `Cargo.lock`. (4) Satu crate di `src-tauri/`, tanpa Cargo workspace, karena belum ada crate kedua. (5) Capabilities kosong. (6) Ikon sementara dibuat sendiri dengan ImageMagick (empat kotak). (7) `tauri` 2.13 butuh Rust 1.92 atau lebih baru.
 
 ## 13. Glosarium
 

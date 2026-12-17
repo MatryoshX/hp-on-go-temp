@@ -2,7 +2,18 @@
 
 Launcher desktop pribadi untuk membuka aplikasi dan tool buatan sendiri dari satu tempat, tanpa perlu masuk ke folder tiap project.
 
-**Status:** belum ada kode. Dokumen acuan sudah siap, pengerjaan dimulai dari CP1 (lihat `docs/ROADMAP.md`).
+**Status:** v0.1.0 (CP1, jendela kosong), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
+
+## Menjalankan
+
+Pasang alat dulu (`docs/SETUP-WINDOWS.md`), lalu dari folder repo:
+
+```powershell
+cargo tauri dev
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+```
+
+Lisensi: MIT (`LICENSE`).
 
 ## Ringkasan keputusan
 

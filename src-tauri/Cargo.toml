@@ -1,0 +1,22 @@
+[package]
+name = "homepage"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+license = "MIT"
+publish = false
+
+[lib]
+name = "homepage_lib"
+
+[build-dependencies]
+# CP1: generates the Tauri context from tauri.conf.json at build time.
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# CP1: window and WebView2 integration.
+tauri = { version = "2", features = [] }
+
+[dev-dependencies]
+# CP1: parses the Tauri JSON files in tests (already a dependency of tauri).
+serde_json = "1"
