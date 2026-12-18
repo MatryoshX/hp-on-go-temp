@@ -2,7 +2,7 @@
 
 Launcher desktop pribadi untuk membuka aplikasi dan tool buatan sendiri dari satu tempat, tanpa perlu masuk ke folder tiap project.
 
-**Status:** v0.1.0 (CP1, jendela kosong), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
+**Status:** v0.2.0 (CP2, konfigurasi), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
 
 ## Menjalankan
 
@@ -11,6 +11,14 @@ Pasang alat dulu (`docs/SETUP-WINDOWS.md`), lalu dari folder repo:
 ```powershell
 cargo tauri dev
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+```
+
+## Daftar aplikasi
+
+Salin `config.example.toml` menjadi `config.local.toml`, ubah isinya, lalu periksa:
+
+```powershell
+cargo run --manifest-path src-tauri/Cargo.toml --example check_config
 ```
 
 Lisensi: MIT (`LICENSE`).

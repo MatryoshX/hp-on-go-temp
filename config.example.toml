@@ -1,0 +1,26 @@
+# Copy this file to config.local.toml (ignored by git) and edit the copy.
+# Paths go in single quotes, so backslashes can be written as they are.
+version = 1
+
+[[apps]]
+id = "avatar"                 # unique: a-z, 0-9, '-' or '_'
+name = "Avatar Generator"
+kind = "program"              # program, url, or server
+command = "python"
+args = ["nirmana.py"]         # optional
+cwd = 'C:\dev\avatar'         # absolute folder the command runs in
+
+[[apps]]
+id = "tauri-docs"
+name = "Tauri Docs"
+kind = "url"
+url = "https://tauri.app"
+
+[[apps]]
+id = "local-web"
+name = "Local web server"
+kind = "server"               # runs the command, then opens the url
+command = "python"
+args = ["-m", "http.server", "8000", "--bind", "127.0.0.1"]
+cwd = 'C:\dev\site'
+url = "http://127.0.0.1:8000"

@@ -27,7 +27,8 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 | Bahasa | Default guideline bagian 10: kode, komentar, teks program Inggris; dokumen `.md` Indonesia |
 | Repo | `MatryoshX/hp-on-go-temp`, publik |
 | Lisensi | MIT |
-| Node.js | Tidak dipakai; Tauri CLI dipasang lewat Cargo (diusulkan di CP1, menunggu persetujuan pemilik) |
+| Node.js | Tidak dipakai; Tauri CLI dipasang lewat Cargo (disetujui pemilik 2026-12-17: tanpa Node.js untuk sementara, dipakai bila pengembangan membutuhkannya) |
+| Konfigurasi | TOML, `config.local.toml` di akar repo (diabaikan git); contoh di `config.example.toml` |
 | Tingkat | Ringan; commit langsung ke `main`; tag `vX.Y.Z` beranotasi untuk rilis |
 | Alat Rust | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `Cargo.lock` terkunci |
 | Skrip check | `scripts/check.ps1` (target hanya Windows); ASCII saja (guideline bagian 12) |
@@ -37,7 +38,6 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 
 | Hal | Diputuskan di |
 |---|---|
-| Format file konfigurasi (TOML, JSON, atau YAML) dan lokasinya | Awal CP2 |
 | Apakah CP5 dipecah | Awal CP5, menurut ukuran |
 
 ## 4. Model ancaman (jujur)
@@ -137,8 +137,8 @@ Berlaku apa adanya dari `docs/GUIDELINES.md`: bagian 3 (workflow CP, penomoran, 
 | CP | Status | Tag git | Tanggal |
 |---|---|---|---|
 | Dokumen awal | Selesai | (tanpa tag, commit non-CP) | - |
-| CP1 | Menunggu verifikasi pemilik | v0.1.0 | - |
-| CP2 | Belum dikerjakan | - | - |
+| CP1 | Selesai (diverifikasi pemilik di Windows 11) | v0.1.0 | 2026-12-17 |
+| CP2 | Menunggu verifikasi pemilik | - | - |
 | CP3 | Belum dikerjakan | - | - |
 | CP4 | Belum dikerjakan | - | - |
 | CP5 | Belum dikerjakan | - | - |
@@ -151,6 +151,8 @@ Belum ada.
 
 - 2026-12-14, dokumen awal: dibuat dari sesi brainstorming. Keputusan: desktop (bukan web) karena halaman web tidak boleh menjalankan program lokal; Tauri v2 + Rust atas pilihan pemilik; tampilan tanpa framework untuk menekan dependensi; bahasa kode dan dokumen memakai default (Avatar Generator akan disamakan kemudian, atas keterangan pemilik); tingkat Ringan. Ukuran tiap CP adalah perkiraan awal, belum diukur. Belum ada kode, sehingga belum ada yang diuji.
 - 2026-12-16, CP1 (v0.1.0): (1) Lisensi MIT, diserahkan pemilik ke asisten; singkat, umum, dan sejalan dengan Tauri (MIT/Apache-2.0). (2) Node.js tidak diperlukan: tampilan berupa file statis dan CLI bisa dipasang lewat Cargo. (3) Dependensi: `tauri` 2 (jendela), `tauri-build` 2 (membuat konteks saat build), `serde_json` 1 (hanya tes, sudah turunan Tauri); fitur bawaan Tauri dipakai apa adanya; turunannya terkunci di `Cargo.lock`. (4) Satu crate di `src-tauri/`, tanpa Cargo workspace, karena belum ada crate kedua. (5) Capabilities kosong. (6) Ikon sementara dibuat sendiri dengan ImageMagick (empat kotak). (7) `tauri` 2.13 butuh Rust 1.92 atau lebih baru.
+- 2026-12-17, verifikasi CP1: `check.ps1` semua [OK], A1-A3 sesuai, CI hijau; `rustc` 1.100.1, `tauri-cli` 2.13.1.
+- 2026-12-17, CP2 (v0.2.0): (1) TOML dipilih pemilik: bisa diberi komentar dan path Windows tidak perlu digandakan garis miringnya. (2) File di akar repo atas pilihan pemilik; lokasinya ditetapkan saat build, jadi bila folder repo dipindah, aplikasi harus di-build ulang. (3) Dependensi langsung baru: `serde` 1 dan `toml` 1 (disetujui; sebelumnya sudah dependensi turunan). (4) `id` hanya a-z, 0-9, `-`, `_`; `cwd` wajib absolut; `url` wajib `http`/`https` (diperiksa lagi saat dibuka di CP3). (5) Satu entri salah menolak seluruh file. (6) Alat bantu `examples/check_config.rs` untuk memeriksa file sendiri. Tampilan belum memakai konfigurasi (CP4).
 
 ## 13. Glosarium
 

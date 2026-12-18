@@ -1,6 +1,6 @@
 [package]
 name = "homepage"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.92"
 license = "MIT"
@@ -16,6 +16,9 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 # CP1: window and WebView2 integration.
 tauri = { version = "2", features = [] }
+# CP2: reads the TOML app list into Rust types (both were already dependencies of tauri).
+serde = { version = "1", features = ["derive"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 
 [dev-dependencies]
 # CP1: parses the Tauri JSON files in tests (already a dependency of tauri).
