@@ -2,6 +2,10 @@
 
 Terbaru di atas. Rincian keputusan ada di catatan perubahan `docs/ROADMAP.md`.
 
+## 0.3.0
+
+- CP3: peluncuran program, URL, dan server lokal berdasarkan id (tanpa shell); perintah Tauri `launch_app`; alat `launch_app`.
+
 ## 0.2.0
 
 - CP2: daftar aplikasi dalam TOML berversi (`config.local.toml`), validator, contoh, dan alat periksa.

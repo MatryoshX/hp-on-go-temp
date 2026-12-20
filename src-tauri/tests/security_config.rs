@@ -21,7 +21,18 @@ fn csp_allows_no_external_source() {
 }
 
 #[test]
-fn window_has_no_permissions() {
+fn window_may_only_launch_apps() {
     let capability = parse(include_str!("../capabilities/default.json"));
-    assert_eq!(capability["permissions"], Value::Array(Vec::new()));
+    assert_eq!(
+        capability["permissions"],
+        serde_json::json!(["allow-launch-app"])
+    );
+}
+
+#[test]
+fn only_the_launch_command_is_registered() {
+    let build = include_str!("../build.rs");
+    assert!(build.contains(r#".commands(&["launch_app"])"#));
+    let lib = include_str!("../src/lib.rs");
+    assert!(lib.contains("generate_handler![launch_app]"));
 }

@@ -2,7 +2,7 @@
 
 Launcher desktop pribadi untuk membuka aplikasi dan tool buatan sendiri dari satu tempat, tanpa perlu masuk ke folder tiap project.
 
-**Status:** v0.2.0 (CP2, konfigurasi), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
+**Status:** v0.3.0 (CP3, peluncuran), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
 
 ## Menjalankan
 
@@ -20,6 +20,14 @@ Salin `config.example.toml` menjadi `config.local.toml`, ubah isinya, lalu perik
 ```powershell
 cargo run --manifest-path src-tauri/Cargo.toml --example check_config
 ```
+
+Sebelum ada tampilan kartu (CP4), satu entri bisa dijalankan dari terminal dengan id-nya:
+
+```powershell
+cargo run --manifest-path src-tauri/Cargo.toml --example launch_app -- <id>
+```
+
+Catatan: di Windows, perintah seperti `npm` sebenarnya `npm.cmd`; tulis nama lengkapnya di `command`.
 
 Lisensi: MIT (`LICENSE`).
 

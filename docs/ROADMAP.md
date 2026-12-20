@@ -24,6 +24,9 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 | Jenis entri | `program` (jalankan perintah dari folder kerja), `url` (buka di browser), `server` (jalankan server lokal, lalu buka URL-nya) |
 | Cara menjalankan | Tanpa shell perantara; perintah dan argumen dipisah |
 | Pemicu dari tampilan | Hanya id entri; Rust mencari perintahnya di konfigurasi |
+| Membuka URL | Memanggil `explorer.exe` langsung dengan URL sebagai satu-satunya argumen (tanpa shell, tanpa dependensi baru; diputuskan pemilik 2026-12-18) |
+| Jendela konsol (Windows) | Entri `program` tanpa jendela konsol; entri `server` dengan konsol terlihat (diputuskan pemilik 2026-12-18) |
+| Entri `server` | Menunggu port menjawab (maksimal 15 detik) sebelum URL dibuka; hanya `localhost` dan alamat loopback yang diperiksa (diputuskan pemilik 2026-12-18) |
 | Bahasa | Default guideline bagian 10: kode, komentar, teks program Inggris; dokumen `.md` Indonesia |
 | Repo | `MatryoshX/hp-on-go-temp`, publik |
 | Lisensi | MIT |
@@ -46,7 +49,8 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 - Tampilan tidak bisa menjalankan perintah sembarang; hanya id entri yang ada di daftar.
 - Nama atau teks di konfigurasi tidak bisa menyisipkan kode ke tampilan (`textContent`, CSP ketat).
 - Karakter khusus di argumen tidak berubah menjadi perintah lain (tanpa shell).
-- Tidak ada koneksi keluar dari launcher itu sendiri, tidak ada telemetri, tidak ada CDN.
+- Tidak ada koneksi keluar dari launcher itu sendiri, tidak ada telemetri, tidak ada CDN. Menunggu server hanya mencoba `localhost` dan alamat loopback; untuk host lain URL dibuka tanpa menunggu.
+- Pesan error tidak memuat argumen perintah maupun URL (bisa berisi token).
 
 **TIDAK dilindungi:**
 - Siapa pun atau program apa pun yang bisa mengedit file konfigurasi bisa membuat launcher menjalankan program apa pun. Perlindungannya adalah izin file Windows, bukan fitur launcher.
@@ -104,12 +108,12 @@ Ukuran = perkiraan baris efektif di luar tes, dokumen, skrip, dan data. Dinyatak
 
 ### CP3 - Menjalankan program dan membuka URL (v0.3.0, sekitar 200 baris)
 - Isi: peluncuran berdasarkan id, tanpa shell, dari folder kerja entri; pembukaan URL `http`/`https`; jenis `server` (jalankan lalu buka URL).
-- Dependensi baru: tidak ada, atau plugin resmi Tauri untuk membuka URL (alasan tertulis).
+- Dependensi baru: tidak ada (diputuskan: `explorer.exe`, bukan plugin).
 - Selesai bila:
   - Id yang tidak ada ditolak; URL selain `http`/`https` ditolak.
   - Argumen berisi karakter khusus (`&`, `|`, spasi) sampai ke program apa adanya (tes dengan program uji).
   - Pesan error jelas dan tidak berisi rahasia.
-  - Manual: satu tool Python dan satu tool Rust milikmu terbuka dari folder aslinya.
+  - Manual: satu tool Python dan satu tool Rust milikmu terbuka dari folder aslinya (dijalankan lewat `examples/launch_app.rs`, karena tampilan baru memakai perintahnya di CP4).
 
 ### CP4 - Tampilan kartu (v0.4.0, sekitar 250 baris)
 - Isi: daftar kartu dari konfigurasi, tombol terhubung ke perintah Rust, tampilan error.
@@ -138,8 +142,8 @@ Berlaku apa adanya dari `docs/GUIDELINES.md`: bagian 3 (workflow CP, penomoran, 
 |---|---|---|---|
 | Dokumen awal | Selesai | (tanpa tag, commit non-CP) | - |
 | CP1 | Selesai (diverifikasi pemilik di Windows 11) | v0.1.0 | 2026-12-17 |
-| CP2 | Menunggu verifikasi pemilik | - | - |
-| CP3 | Belum dikerjakan | - | - |
+| CP2 | Selesai (diverifikasi pemilik di Windows 11) | v0.2.0 | 2026-12-18 |
+| CP3 | Menunggu verifikasi pemilik | - | - |
 | CP4 | Belum dikerjakan | - | - |
 | CP5 | Belum dikerjakan | - | - |
 
@@ -153,6 +157,10 @@ Belum ada.
 - 2026-12-16, CP1 (v0.1.0): (1) Lisensi MIT, diserahkan pemilik ke asisten; singkat, umum, dan sejalan dengan Tauri (MIT/Apache-2.0). (2) Node.js tidak diperlukan: tampilan berupa file statis dan CLI bisa dipasang lewat Cargo. (3) Dependensi: `tauri` 2 (jendela), `tauri-build` 2 (membuat konteks saat build), `serde_json` 1 (hanya tes, sudah turunan Tauri); fitur bawaan Tauri dipakai apa adanya; turunannya terkunci di `Cargo.lock`. (4) Satu crate di `src-tauri/`, tanpa Cargo workspace, karena belum ada crate kedua. (5) Capabilities kosong. (6) Ikon sementara dibuat sendiri dengan ImageMagick (empat kotak). (7) `tauri` 2.13 butuh Rust 1.92 atau lebih baru.
 - 2026-12-17, verifikasi CP1: `check.ps1` semua [OK], A1-A3 sesuai, CI hijau; `rustc` 1.100.1, `tauri-cli` 2.13.1.
 - 2026-12-17, CP2 (v0.2.0): (1) TOML dipilih pemilik: bisa diberi komentar dan path Windows tidak perlu digandakan garis miringnya. (2) File di akar repo atas pilihan pemilik; lokasinya ditetapkan saat build, jadi bila folder repo dipindah, aplikasi harus di-build ulang. (3) Dependensi langsung baru: `serde` 1 dan `toml` 1 (disetujui; sebelumnya sudah dependensi turunan). (4) `id` hanya a-z, 0-9, `-`, `_`; `cwd` wajib absolut; `url` wajib `http`/`https` (diperiksa lagi saat dibuka di CP3). (5) Satu entri salah menolak seluruh file. (6) Alat bantu `examples/check_config.rs` untuk memeriksa file sendiri. Tampilan belum memakai konfigurasi (CP4).
+- 2026-12-18, verifikasi CP2: `check.ps1` dan langkah manual sesuai, CI hijau; commit `345da42`, tag `v0.2.0`.
+- 2026-12-18, CP3 (v0.3.0; cakupan CP tidak berubah): (1) Pemilik memutuskan: URL dibuka lewat `explorer.exe` tanpa dependensi baru; entri `program` tanpa konsol dan `server` dengan konsol terlihat; entri `server` menunggu port maksimal 15 detik. (2) Modul `launch.rs` terpisah dari Tauri. Perintah dan argumen dikirim terpisah ke sistem operasi, jadi `&`, `|`, `%`, dan spasi tidak diartikan lagi. (3) URL diperiksa ulang saat dibuka, dan untuk `server` sebelum server dijalankan. (4) Satu perintah Tauri `launch_app(id)`, dibuat `async` dengan `spawn_blocking` supaya jendela tidak membeku saat menunggu server; ini penyimpangan kecil dari kebiasaan "tanpa async" di guideline (itu kebiasaan Credential Manager, bukan aturan proyek ini). (5) Perintah itu didaftarkan di `build.rs` (app manifest) dan satu-satunya izin di capabilities adalah `allow-launch-app`; tes CP1 "tanpa izin" diganti. (6) Server yang berhenti dengan kode bukan nol saat ditunggu dilaporkan; keluar dengan kode 0 dianggap peluncur yang menyerahkan ke proses lain, jadi tetap ditunggu. Server yang tidak menjawab dibiarkan berjalan (belum ada tombol berhenti sampai CP5). (7) Folder kerja yang tidak ada diperiksa lebih dulu agar pesannya jelas. (8) Alat bantu `examples/launch_app.rs` dan program uji `examples/echo_args.rs`. (9) `src-tauri/permissions/autogenerated/` ditulis tauri-build di setiap build, jadi masuk `.gitignore`.
+  Tidak ada perubahan dependensi, format data, atau profil release.
+  Ukuran: sekitar 240 baris efektif kode produksi (perkiraan 200; selisihnya dari penantian port, yang sudah diumumkan +50). Diuji di sandbox Linux (Rust 1.97.1): 35 tes lulus, `fmt` dan `clippy -D warnings` bersih, `Cargo.lock` terkunci, build Tauri berhasil. BELUM diuji: cabang `cfg(windows)`, `explorer.exe`, perilaku jendela konsol, dan peluncuran sungguhan di Windows 11; itulah yang diverifikasi pemilik. CI Windows menjalankan tes peluncuran yang sama di Windows sungguhan.
 
 ## 13. Glosarium
 
