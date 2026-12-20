@@ -2,7 +2,7 @@
 
 Launcher desktop pribadi untuk membuka aplikasi dan tool buatan sendiri dari satu tempat, tanpa perlu masuk ke folder tiap project.
 
-**Status:** v0.3.0 (CP3, peluncuran), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
+**Status:** v0.3.1 (CP3.1, perbaikan temuan CP3), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
 
 ## Menjalankan
 

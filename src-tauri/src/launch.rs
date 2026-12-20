@@ -12,8 +12,30 @@ use crate::config::{App, Config, Kind, Launch};
 /// How long a `server` entry may take before its port must answer.
 pub const SERVER_WAIT: Duration = Duration::from_secs(15);
 
-/// Started directly with the URL as its only argument, never through a shell.
-const BROWSER_OPENER: &str = "explorer.exe";
+/// A program that opens a URL, plus the fixed arguments that come before the URL.
+#[derive(Clone, Copy, Debug)]
+pub struct Opener<'a> {
+    pub program: &'a str,
+    pub leading_args: &'a [&'a str],
+}
+
+impl<'a> Opener<'a> {
+    /// An opener that takes the URL as its only argument.
+    pub const fn plain(program: &'a str) -> Self {
+        Self {
+            program,
+            leading_args: &[],
+        }
+    }
+}
+
+/// Started directly, never through a shell. `explorer.exe` was tried first (CP3) but it
+/// mistook some URLs, such as ones with `?a=1&b=2`, for a folder and opened File Explorer.
+/// `url.dll,FileProtocolHandler` hands the URL to the default browser as one piece of text.
+const BROWSER_OPENER: Opener<'static> = Opener {
+    program: "rundll32.exe",
+    leading_args: &["url.dll,FileProtocolHandler"],
+};
 
 const POLL_EVERY: Duration = Duration::from_millis(150);
 const CONNECT_TIMEOUT: Duration = Duration::from_millis(200);
@@ -40,7 +62,7 @@ impl fmt::Display for LaunchError {
             Self::UnknownId(id) => write!(f, "no app with id '{id:.40}'"),
             Self::BadUrl => write!(
                 f,
-                "the url must start with http:// or https:// and contain no spaces"
+                "the url must start with http:// or https:// and contain no spaces or quotes"
             ),
             Self::FolderMissing(path) => {
                 write!(f, "the working folder does not exist: {}", path.display())
@@ -84,11 +106,11 @@ pub fn run_by_id(config: &Config, id: &str) -> Result<(), LaunchError> {
 }
 
 pub fn run(app: &App) -> Result<(), LaunchError> {
-    run_with(app, BROWSER_OPENER, SERVER_WAIT)
+    run_with(app, &BROWSER_OPENER, SERVER_WAIT)
 }
 
 /// `opener` and `wait_limit` are parameters only so tests can replace them.
-pub fn run_with(app: &App, opener: &str, wait_limit: Duration) -> Result<(), LaunchError> {
+pub fn run_with(app: &App, opener: &Opener, wait_limit: Duration) -> Result<(), LaunchError> {
     match &app.kind {
         Kind::Program(launch) => start(launch, Console::Hidden).map(|_child| ()),
         Kind::Url(url) => open_url_with(opener, url),
@@ -110,13 +132,18 @@ pub fn run_with(app: &App, opener: &str, wait_limit: Duration) -> Result<(), Lau
     }
 }
 
+/// A quote is refused because `rundll32` splits its own command line again, so a quote in a
+/// URL could end the URL early. A real URL writes it as `%22`.
 pub fn check_url(url: &str) -> Result<(), LaunchError> {
     let rest = url
         .strip_prefix("http://")
         .or_else(|| url.strip_prefix("https://"));
     match rest {
         Some(rest)
-            if !rest.is_empty() && !url.chars().any(|c| c.is_whitespace() || c.is_control()) =>
+            if !rest.is_empty()
+                && !url
+                    .chars()
+                    .any(|c| c.is_whitespace() || c.is_control() || c == '"') =>
         {
             Ok(())
         }
@@ -124,16 +151,17 @@ pub fn check_url(url: &str) -> Result<(), LaunchError> {
     }
 }
 
-fn open_url_with(opener: &str, url: &str) -> Result<(), LaunchError> {
+fn open_url_with(opener: &Opener, url: &str) -> Result<(), LaunchError> {
     check_url(url)?;
-    Command::new(opener)
+    Command::new(opener.program)
+        .args(opener.leading_args)
         .arg(url)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
         .map(|_child| ())
-        .map_err(|error| spawn_error(opener, &error))
+        .map_err(|error| spawn_error(opener.program, &error))
 }
 
 /// The command and its arguments stay separate all the way to the OS, so characters such

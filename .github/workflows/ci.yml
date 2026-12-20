@@ -9,6 +9,6 @@ jobs:
   check:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: rustup toolchain install stable --profile minimal -c rustfmt,clippy
       - run: ./scripts/check.ps1

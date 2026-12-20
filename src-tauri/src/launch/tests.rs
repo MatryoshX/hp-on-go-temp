@@ -49,6 +49,7 @@ fn accepts_only_plain_http_and_https_urls() {
         "http://exa mple.com",
         "http://example.com\n",
         "http://example.com\u{0}",
+        "http://example.com/\"x",
         "calc.exe",
         "-k http://example.com",
     ];

@@ -24,7 +24,7 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 | Jenis entri | `program` (jalankan perintah dari folder kerja), `url` (buka di browser), `server` (jalankan server lokal, lalu buka URL-nya) |
 | Cara menjalankan | Tanpa shell perantara; perintah dan argumen dipisah |
 | Pemicu dari tampilan | Hanya id entri; Rust mencari perintahnya di konfigurasi |
-| Membuka URL | Memanggil `explorer.exe` langsung dengan URL sebagai satu-satunya argumen (tanpa shell, tanpa dependensi baru; diputuskan pemilik 2026-12-18) |
+| Membuka URL | Memanggil `rundll32.exe url.dll,FileProtocolHandler <url>` langsung (tanpa shell, tanpa dependensi baru). Semula `explorer.exe` (2026-12-18), diganti di CP3.1 karena URL dengan `&` membuka File Explorer (disetujui pemilik 2026-12-20) |
 | Jendela konsol (Windows) | Entri `program` tanpa jendela konsol; entri `server` dengan konsol terlihat (diputuskan pemilik 2026-12-18) |
 | Entri `server` | Menunggu port menjawab (maksimal 15 detik) sebelum URL dibuka; hanya `localhost` dan alamat loopback yang diperiksa (diputuskan pemilik 2026-12-18) |
 | Bahasa | Default guideline bagian 10: kode, komentar, teks program Inggris; dokumen `.md` Indonesia |
@@ -115,6 +115,13 @@ Ukuran = perkiraan baris efektif di luar tes, dokumen, skrip, dan data. Dinyatak
   - Pesan error jelas dan tidak berisi rahasia.
   - Manual: satu tool Python dan satu tool Rust milikmu terbuka dari folder aslinya (dijalankan lewat `examples/launch_app.rs`, karena tampilan baru memakai perintahnya di CP4).
 
+### CP3.1 - Perbaikan temuan CP3 (v0.3.1, sekitar 40 baris)
+- Isi: pembuka URL diganti ke `rundll32 url.dll,FileProtocolHandler`; URL berisi tanda kutip ditolak; tes peluncuran mencari program uji lewat cargo; `actions/checkout` ke v6.
+- Dependensi baru: tidak ada.
+- Selesai bila:
+  - `scripts/check.ps1` semua `[OK]` di komputer dan CI hijau.
+  - Manual: URL dengan `?`, `&`, `=`, `%20`, dan `#` terbuka utuh di browser, dan File Explorer tidak terbuka (B1-B3).
+
 ### CP4 - Tampilan kartu (v0.4.0, sekitar 250 baris)
 - Isi: daftar kartu dari konfigurasi, tombol terhubung ke perintah Rust, tampilan error.
 - Dependensi baru: tidak ada.
@@ -143,7 +150,8 @@ Berlaku apa adanya dari `docs/GUIDELINES.md`: bagian 3 (workflow CP, penomoran, 
 | Dokumen awal | Selesai | (tanpa tag, commit non-CP) | - |
 | CP1 | Selesai (diverifikasi pemilik di Windows 11) | v0.1.0 | 2026-12-17 |
 | CP2 | Selesai (diverifikasi pemilik di Windows 11) | v0.2.0 | 2026-12-18 |
-| CP3 | Menunggu verifikasi pemilik | - | - |
+| CP3 | Selesai (diverifikasi pemilik di Windows 11; temuan A3 dan CI diperbaiki di CP3.1) | v0.3.0 | 2026-12-20 |
+| CP3.1 | Menunggu verifikasi pemilik | - | - |
 | CP4 | Belum dikerjakan | - | - |
 | CP5 | Belum dikerjakan | - | - |
 
@@ -168,3 +176,8 @@ Belum ada.
 - **Tauri:** kerangka aplikasi desktop; bagian Rust mengurus sistem, tampilan memakai WebView2 bawaan Windows.
 - **CSP:** aturan di tampilan yang membatasi sumber skrip dan aset yang boleh dimuat.
 - **Capabilities:** daftar perintah Rust yang boleh dipanggil oleh tampilan.
+- 2026-12-20, verifikasi CP3: `check.ps1` semua `[OK]`; A1-A2 dan A5-A7 sesuai; A4 sesuai (konsol server terlihat dengan log). Temuan: (A3) URL `https://example.com/?a=1&b=2` membuka File Explorer, bukan browser, sedangkan URL lain terbuka normal; (CI) 7 dari 9 tes di `tests/launch_process.rs` gagal di runner Windows karena `echo_args.exe` tidak ditemukan. Keduanya diperbaiki di CP3.1.
+- 2026-12-20, CP3.1 (v0.3.1; perbaikan CP3, cakupan CP lain tidak berubah): (1) Pemilik setuju mengganti pembuka URL dari `explorer.exe` ke `rundll32.exe url.dll,FileProtocolHandler`, dengan syarat lulus uji manual (B1-B3). Penyebab pasti `explorer.exe` salah membaca URL itu belum diketahui; yang terukur hanya gejalanya. (2) `launch.rs` memakai struktur `Opener` (program dan argumen tetap sebelum URL) supaya tes bisa mengganti pembuka dan mengecek urutan argumennya. (3) URL berisi tanda kutip `"` ditolak (`BadUrl`), karena `rundll32` memecah ulang baris perintahnya dan tanda kutip bisa mengakhiri URL lebih awal; URL asli menulisnya `%22`. Ini membatasi `launch`, sedangkan validator konfigurasi (CP2) belum memeriksanya, jadi entri seperti itu lolos config tetapi ditolak saat dibuka. (4) CI: tes mencari program uji dari lokasi file tes. Dengan Rust 1.100.1 file tes ada di `target/debug/build/homepage/<hash>/out/`, bukan di sebelah `examples/`; kegagalan direproduksi di sandbox Linux dengan versi yang sama (7 dari 9 gagal). Sekarang tes menjalankan `cargo build --example echo_args --message-format=json` dan membaca lokasi file dari keluarannya, sehingga tidak bergantung pada susunan folder. Mengapa tes itu lulus di komputer pemilik belum diketahui. (5) `actions/checkout` v4 ke v6 (Node 24) untuk menghilangkan peringatan Node.js 20.
+  Tidak ada perubahan dependensi, format data, atau profil release.
+  Ukuran: sekitar 35 baris efektif kode produksi (perkiraan 40). Diuji di sandbox Linux (Rust 1.100.1): 36 tes lulus (35 lama, 1 baru), `fmt` dan `clippy -D warnings` bersih, `Cargo.lock` terkunci.
+  BELUM diuji: `rundll32.exe` dan perilaku URL di Windows 11 (B1-B3), cabang `cfg(windows)`, `check.ps1`, dan workflow CI dengan `checkout@v6` sampai berjalan di GitHub; itulah yang diverifikasi pemilik.

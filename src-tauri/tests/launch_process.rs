@@ -3,21 +3,38 @@
 use std::fs;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use homepage_lib::config::{self, App, Kind, Launch};
-use homepage_lib::launch::{run_by_id, run_with, LaunchError};
+use homepage_lib::launch::{run_by_id, run_with, LaunchError, Opener};
 
-const NO_OPENER: &str = "homepage-test-opener-that-does-not-exist";
+const NO_OPENER: Opener = Opener::plain("homepage-test-opener-that-does-not-exist");
 
-/// Cargo builds examples before running tests, next to the test executables.
+/// The `echo_args` example, built once and found by asking cargo.
 fn helper() -> String {
-    let exe = std::env::current_exe().expect("test executable");
-    let debug_dir = exe.parent().and_then(Path::parent).expect("target dir");
-    let name = format!("echo_args{}", std::env::consts::EXE_SUFFIX);
-    let path = debug_dir.join("examples").join(name);
-    assert!(path.is_file(), "missing {}", path.display());
-    path.display().to_string()
+    static PATH: OnceLock<String> = OnceLock::new();
+    PATH.get_or_init(build_helper).clone()
+}
+
+/// Guessing the path from the test executable broke when cargo moved its build output
+/// (CI, CP3.1). Cargo's JSON messages name the finished file, whatever the layout.
+fn build_helper() -> String {
+    let output = Command::new(env!("CARGO"))
+        .args(["build", "--locked", "--example", "echo_args"])
+        .args(["--message-format=json", "--manifest-path"])
+        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
+        .output()
+        .expect("run cargo");
+    assert!(output.status.success(), "cargo could not build echo_args");
+    let text = String::from_utf8(output.stdout).expect("cargo output is UTF-8");
+    text.lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .filter(|message| message["reason"] == "compiler-artifact")
+        .filter(|message| message["target"]["name"] == "echo_args")
+        .find_map(|message| message["executable"].as_str().map(str::to_owned))
+        .expect("cargo reported no echo_args executable")
 }
 
 /// A fresh folder whose name has a space, plus a report path outside it.
@@ -85,7 +102,7 @@ fn arguments_arrive_unchanged_in_the_given_folder() {
     args.extend(tricky);
     run_with(
         &app(Kind::Program(launch(&dir, &args))),
-        NO_OPENER,
+        &NO_OPENER,
         Duration::from_secs(1),
     )
     .expect("started");
@@ -106,7 +123,7 @@ fn a_missing_program_or_folder_is_reported_without_the_arguments() {
     missing_program.command = "homepage-no-such-program".into();
     let error = run_with(
         &app(Kind::Program(missing_program)),
-        NO_OPENER,
+        &NO_OPENER,
         Duration::from_secs(1),
     )
     .expect_err("not started");
@@ -116,7 +133,7 @@ fn a_missing_program_or_folder_is_reported_without_the_arguments() {
     let gone = dir.join("gone");
     let error = run_with(
         &app(Kind::Program(launch(&gone, &[secret]))),
-        NO_OPENER,
+        &NO_OPENER,
         Duration::from_secs(1),
     )
     .expect_err("not started");
@@ -144,7 +161,7 @@ fn urls_other_than_http_and_https_never_reach_the_opener() {
     ] {
         let result = run_with(
             &app(Kind::Url(url.into())),
-            NO_OPENER,
+            &NO_OPENER,
             Duration::from_secs(1),
         );
         assert_eq!(result, Err(LaunchError::BadUrl), "{url}");
@@ -152,10 +169,12 @@ fn urls_other_than_http_and_https_never_reach_the_opener() {
     // A good url does get as far as starting the opener.
     let result = run_with(
         &app(Kind::Url("https://example.com/?a=1&b=2".into())),
-        NO_OPENER,
+        &NO_OPENER,
         Duration::from_secs(1),
     );
-    assert!(matches!(result, Err(LaunchError::Spawn { command, .. }) if command == NO_OPENER));
+    assert!(
+        matches!(result, Err(LaunchError::Spawn { command, .. }) if command == NO_OPENER.program)
+    );
 }
 
 #[test]
@@ -166,7 +185,11 @@ fn a_bad_server_url_starts_nothing() {
         url: "ftp://127.0.0.1:1".into(),
     };
     assert_eq!(
-        run_with(&app(server), &helper(), Duration::from_secs(1)),
+        run_with(
+            &app(server),
+            &Opener::plain(&helper()),
+            Duration::from_secs(1)
+        ),
         Err(LaunchError::BadUrl)
     );
     std::thread::sleep(Duration::from_millis(500));
@@ -187,7 +210,12 @@ fn a_server_that_answers_gets_its_url_opened() {
         url,
     };
     // The test program doubles as the opener: it starts, so the url was handed over.
-    run_with(&app(server), &helper(), Duration::from_secs(10)).expect("opened");
+    run_with(
+        &app(server),
+        &Opener::plain(&helper()),
+        Duration::from_secs(10),
+    )
+    .expect("opened");
     read_report(&report);
     drop(listener);
     let _ = fs::remove_dir_all(dir.parent().expect("base"));
@@ -200,7 +228,7 @@ fn a_server_that_dies_is_reported_with_its_exit_code() {
         launch: launch(&dir, &[&report, "--fail"]),
         url: format!("http://127.0.0.1:{}", closed_port()),
     };
-    let result = run_with(&app(server), NO_OPENER, Duration::from_secs(20));
+    let result = run_with(&app(server), &NO_OPENER, Duration::from_secs(20));
     assert_eq!(result, Err(LaunchError::ServerExited(Some(3))));
     let _ = fs::remove_dir_all(dir.parent().expect("base"));
 }
@@ -214,7 +242,7 @@ fn a_server_that_never_answers_times_out_and_the_url_stays_closed() {
         url: format!("http://127.0.0.1:{}", closed_port()),
     };
     let limit = Duration::from_millis(600);
-    let result = run_with(&app(server), NO_OPENER, limit);
+    let result = run_with(&app(server), &NO_OPENER, limit);
     assert_eq!(result, Err(LaunchError::ServerTimeout(limit)));
     let _ = fs::remove_dir_all(dir.parent().expect("base"));
 }
@@ -227,10 +255,30 @@ fn a_remote_server_url_is_opened_without_waiting() {
         url: "http://example.invalid:8000".into(),
     };
     let started = Instant::now();
-    run_with(&app(server), &helper(), Duration::from_secs(30)).expect("opened");
+    run_with(
+        &app(server),
+        &Opener::plain(&helper()),
+        Duration::from_secs(30),
+    )
+    .expect("opened");
     assert!(
         started.elapsed() < Duration::from_secs(10),
         "it waited for a remote host"
     );
+    let _ = fs::remove_dir_all(dir.parent().expect("base"));
+}
+
+#[test]
+fn the_opener_gets_its_fixed_arguments_first_and_the_url_as_one_argument() {
+    let (dir, report) = scratch("opener");
+    let url = "https://example.com/p?a=1&b=2%203#frag";
+    let opener = Opener {
+        program: &helper(),
+        // The test program takes its report path as the first argument.
+        leading_args: &[report.as_str()],
+    };
+    run_with(&app(Kind::Url(url.into())), &opener, Duration::from_secs(1)).expect("opened");
+    let lines = read_report(&report);
+    assert_eq!(lines[1..lines.len() - 1], [format!("{url:?}")]);
     let _ = fs::remove_dir_all(dir.parent().expect("base"));
 }

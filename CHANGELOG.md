@@ -2,6 +2,10 @@
 
 Terbaru di atas. Rincian keputusan ada di catatan perubahan `docs/ROADMAP.md`.
 
+## 0.3.1
+
+- CP3.1: URL dibuka lewat `rundll32 url.dll,FileProtocolHandler` (URL dengan `&` tidak lagi membuka File Explorer); URL berisi tanda kutip ditolak; tes peluncuran menanyakan lokasi program uji ke cargo (CI hijau); `actions/checkout` naik ke v6.
+
 ## 0.3.0
 
 - CP3: peluncuran program, URL, dan server lokal berdasarkan id (tanpa shell); perintah Tauri `launch_app`; alat `launch_app`.
