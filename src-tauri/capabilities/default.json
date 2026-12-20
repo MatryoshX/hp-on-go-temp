@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "description": "Main window. May only ask Rust to start an app by id.",
+  "description": "Main window. May only ask Rust for the card list and to start an app by id.",
   "windows": ["main"],
-  "permissions": ["allow-launch-app"]
+  "permissions": ["allow-launch-app", "allow-list-apps"]
 }

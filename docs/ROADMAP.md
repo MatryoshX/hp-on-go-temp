@@ -24,6 +24,8 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 | Jenis entri | `program` (jalankan perintah dari folder kerja), `url` (buka di browser), `server` (jalankan server lokal, lalu buka URL-nya) |
 | Cara menjalankan | Tanpa shell perantara; perintah dan argumen dipisah |
 | Pemicu dari tampilan | Hanya id entri; Rust mencari perintahnya di konfigurasi |
+| Jembatan tampilan ke Rust | `withGlobalTauri: true` (objek `window.__TAURI__`), karena tampilan tanpa bundler tidak bisa mengimpor pustaka Tauri. Hanya dua perintah: `list_apps` (mengirim id, nama, jenis; tidak pernah perintah, argumen, folder, atau URL) dan `launch_app` (disetujui pemilik 2026-12-20, CP4) |
+| Tema | Mengikuti pengaturan terang atau gelap Windows; warna lewat token CSS yang diuji kontrasnya (disetujui pemilik 2026-12-20, CP4) |
 | Membuka URL | Memanggil `rundll32.exe url.dll,FileProtocolHandler <url>` langsung (tanpa shell, tanpa dependensi baru). Semula `explorer.exe` (2026-12-18), diganti di CP3.1 karena URL dengan `&` membuka File Explorer (disetujui pemilik 2026-12-20) |
 | Jendela konsol (Windows) | Entri `program` tanpa jendela konsol; entri `server` dengan konsol terlihat (diputuskan pemilik 2026-12-18) |
 | Entri `server` | Menunggu port menjawab (maksimal 15 detik) sebelum URL dibuka; hanya `localhost` dan alamat loopback yang diperiksa (diputuskan pemilik 2026-12-18) |
@@ -51,10 +53,12 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 - Karakter khusus di argumen tidak berubah menjadi perintah lain (tanpa shell).
 - Tidak ada koneksi keluar dari launcher itu sendiri, tidak ada telemetri, tidak ada CDN. Menunggu server hanya mencoba `localhost` dan alamat loopback; untuk host lain URL dibuka tanpa menunggu.
 - Pesan error tidak memuat argumen perintah maupun URL (bisa berisi token).
+- Yang dikirim ke tampilan hanya id, nama, dan jenis entri. Perintah, argumen, folder kerja, dan URL tetap di Rust (diuji).
 
 **TIDAK dilindungi:**
 - Siapa pun atau program apa pun yang bisa mengedit file konfigurasi bisa membuat launcher menjalankan program apa pun. Perlindungannya adalah izin file Windows, bukan fitur launcher.
 - Program yang diluncurkan berjalan dengan hak akses penggunamu, tanpa sandbox.
+- Skrip apa pun yang berjalan di jendela bisa memanggil dua perintah di atas lewat `window.__TAURI__`. Perlindungannya: CSP (tidak ada skrip dari luar), tidak ada `innerHTML`, dan capabilities yang hanya mengizinkan dua perintah itu.
 - Komputer yang sudah terinfeksi.
 - Aplikasi yang diluncurkan: keamanannya tanggung jawab project masing-masing.
 
@@ -125,6 +129,7 @@ Ukuran = perkiraan baris efektif di luar tes, dokumen, skrip, dan data. Dinyatak
 ### CP4 - Tampilan kartu (v0.4.0, sekitar 250 baris)
 - Isi: daftar kartu dari konfigurasi, tombol terhubung ke perintah Rust, tampilan error.
 - Dependensi baru: tidak ada.
+- Konsep yang muncul: `window.__TAURI__` dan `withGlobalTauri` (cara JS biasa memanggil Rust), `textContent` vs `innerHTML` (mencegah penyisipan HTML), atribut `hidden` dan urutan prioritas CSS, rasio kontras warna, `prefers-color-scheme`, `async`/`await` di JS.
 - Selesai bila:
   - Tidak ada `innerHTML` di berkas JS (tes pemindai); tidak ada sumber eksternal.
   - Atribut `hidden` benar-benar menyembunyikan elemen (tes).
@@ -151,8 +156,8 @@ Berlaku apa adanya dari `docs/GUIDELINES.md`: bagian 3 (workflow CP, penomoran, 
 | CP1 | Selesai (diverifikasi pemilik di Windows 11) | v0.1.0 | 2026-12-17 |
 | CP2 | Selesai (diverifikasi pemilik di Windows 11) | v0.2.0 | 2026-12-18 |
 | CP3 | Selesai (diverifikasi pemilik di Windows 11; temuan A3 dan CI diperbaiki di CP3.1) | v0.3.0 | 2026-12-20 |
-| CP3.1 | Menunggu verifikasi pemilik | - | - |
-| CP4 | Belum dikerjakan | - | - |
+| CP3.1 | Selesai (diverifikasi pemilik di Windows 11) | v0.3.1 | 2026-12-20 |
+| CP4 | Menunggu verifikasi pemilik | - | - |
 | CP5 | Belum dikerjakan | - | - |
 
 ## 11. Penyimpangan dari guideline
@@ -181,3 +186,9 @@ Belum ada.
   Tidak ada perubahan dependensi, format data, atau profil release.
   Ukuran: sekitar 35 baris efektif kode produksi (perkiraan 40). Diuji di sandbox Linux (Rust 1.100.1): 36 tes lulus (35 lama, 1 baru), `fmt` dan `clippy -D warnings` bersih, `Cargo.lock` terkunci.
   BELUM diuji: `rundll32.exe` dan perilaku URL di Windows 11 (B1-B3), cabang `cfg(windows)`, `check.ps1`, dan workflow CI dengan `checkout@v6` sampai berjalan di GitHub; itulah yang diverifikasi pemilik.
+- 2026-12-20, verifikasi CP3.1: `check.ps1` semua `[OK]`; B1-B5 sesuai; CI hijau dan peringatan Node.js hilang; commit `c6a10cc`, tag `v0.3.1`.
+- 2026-12-20, CP4 (v0.4.0; cakupan CP tidak berubah): (1) Pemilik menyetujui lima keputusan sebelum kode ditulis: perintah `list_apps` yang hanya mengirim id, nama, dan jenis; `withGlobalTauri: true`; error konfigurasi sebagai panel dan error peluncuran di kartu yang diklik (entri `server` menampilkan "Starting..." dan kartunya dikunci selama menunggu); tema mengikuti Windows; tes tampilan ditulis di Rust. (2) Modul `view.rs` (terpisah dari Tauri) membuat daftar ringkas; tes memastikan perintah, argumen, folder, dan URL tidak ikut terkirim. (3) `withGlobalTauri` dipilih karena tampilan tanpa bundler tidak bisa mengimpor pustaka Tauri; ini melonggarkan konfigurasi Tauri sedikit, dan sebagai gantinya capabilities tetap hanya dua izin (`allow-launch-app`, `allow-list-apps`) dan CSP tidak berubah. Aturan keamanan bagian 5 tidak diubah; bagian 3 dan 4 hanya ditambah penjelasan. (4) Tes baru di `tests/frontend.rs`: pemindai kata terlarang di semua berkas `.js` (`innerHTML`, `eval(`, `fetch(` dan sejenisnya) dengan tes bahwa pemindainya sendiri bekerja; tidak ada sumber luar atau skrip dan gaya sebaris; aturan `[hidden]` ada dan elemen yang ditampilkan skrip mulai tersembunyi; kontras minimal 4,5:1 untuk delapan pasangan warna di tema terang dan gelap, dihitung dari token `#rrggbb` di CSS (rumus dicek dengan nilai baku 21:1 dan 4,5:1); setiap `var(--x)` terdefinisi; perintah yang dipanggil `app.js` persis `launch_app` dan `list_apps` dan keduanya punya izin di capabilities. (5) Tes keamanan CP3 disesuaikan: dua izin, dua perintah terdaftar, dan `withGlobalTauri` aktif. (6) Versi 0.4.0 di `Cargo.toml`, `tauri.conf.json`, `CHANGELOG.md`, dan `Cargo.lock` (hanya baris versi `homepage`).
+  Tidak ada perubahan dependensi, format data, atau profil release.
+  Ukuran: sekitar 242 baris efektif di luar tes dan komentar (perkiraan 250): CSS 124, JS 62, HTML 24, Rust 32 (`view.rs` 23, `lib.rs` 9). CSS paling besar karena dua tema dan status fokus, nonaktif, dan error.
+  Diuji di sandbox Linux (Rust 1.100.1): 49 tes lulus (36 lama, 13 baru), `fmt` dan `clippy -D warnings` bersih, `--locked` lulus. Lima kerusakan sengaja (`innerHTML` di JS, warna kontras rendah, aturan `[hidden]` dihapus, skrip dari luar, perintah tidak dikenal) masing-masing digagalkan oleh tes yang tepat. Perilaku `app.js` diuji di DOM tiruan (jsdom, Node 22, 13 pemeriksaan, di luar repo): kartu digambar, nama berisi HTML tampil sebagai teks, klik hanya mengirim id, status "Starting..." lalu "Started.", error tampil di kartu yang diklik saja, panel error konfigurasi, daftar kosong, dan halaman dibuka tanpa jembatan Tauri.
+  BELUM diuji: jendela WebView2 sebenarnya di Windows 11 (tampilan visual, tema gelap, `window.__TAURI__` saat berjalan), klik kartu yang menjalankan aplikasi sungguhan, `check.ps1`, dan CI Windows dengan tes baru; itulah yang diverifikasi pemilik (C1-C8).

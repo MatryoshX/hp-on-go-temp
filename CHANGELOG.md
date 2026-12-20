@@ -2,6 +2,10 @@
 
 Terbaru di atas. Rincian keputusan ada di catatan perubahan `docs/ROADMAP.md`.
 
+## 0.4.0
+
+- CP4: tampilan kartu dari `config.local.toml` (terang atau gelap mengikuti Windows); perintah `list_apps` (hanya id, nama, jenis); error konfigurasi dan peluncuran tampil di jendela; tes tampilan (tanpa `innerHTML`, tanpa sumber luar, `hidden`, kontras 4,5:1).
+
 ## 0.3.1
 
 - CP3.1: URL dibuka lewat `rundll32 url.dll,FileProtocolHandler` (URL dengan `&` tidak lagi membuka File Explorer); URL berisi tanda kutip ditolak; tes peluncuran menanyakan lokasi program uji ke cargo (CI hijau); `actions/checkout` naik ke v6.

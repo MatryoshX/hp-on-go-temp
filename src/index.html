@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Homepage</title>
     <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
   </head>
-  <body></body>
+  <body>
+    <main>
+      <h1>Homepage</h1>
+      <section id="problem" class="problem" role="alert" hidden>
+        <h2>The app list could not be loaded</h2>
+        <p id="problem-message"></p>
+        <p>Check <code>config.local.toml</code> in the repository folder.</p>
+      </section>
+      <p id="empty" class="notice" hidden>
+        The app list is empty. Add entries to <code>config.local.toml</code>.
+      </p>
+      <ul id="cards" class="cards"></ul>
+    </main>
+  </body>
 </html>

@@ -2,6 +2,7 @@
 
 pub mod config;
 pub mod launch;
+pub mod view;
 
 use std::sync::Arc;
 
@@ -22,6 +23,15 @@ async fn launch_app(id: String, apps: tauri::State<'_, Apps>) -> Result<(), Stri
         .map_err(|error| error.to_string())
 }
 
+/// The list of cards to draw (id, name, kind only), or why the app list could not be read.
+#[tauri::command]
+fn list_apps(apps: tauri::State<'_, Apps>) -> Result<Vec<view::AppSummary>, String> {
+    apps.0
+        .as_ref()
+        .map(|config| view::summaries(config))
+        .map_err(String::clone)
+}
+
 /// Starts the launcher window. Kept in the library so `main.rs` stays a thin entry point.
 pub fn run() {
     let apps = Apps(
@@ -31,7 +41,7 @@ pub fn run() {
     );
     tauri::Builder::default()
         .manage(apps)
-        .invoke_handler(tauri::generate_handler![launch_app])
+        .invoke_handler(tauri::generate_handler![launch_app, list_apps])
         .run(tauri::generate_context!())
         .expect("failed to start the Homepage window");
 }

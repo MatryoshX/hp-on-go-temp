@@ -2,7 +2,7 @@
 
 Launcher desktop pribadi untuk membuka aplikasi dan tool buatan sendiri dari satu tempat, tanpa perlu masuk ke folder tiap project.
 
-**Status:** v0.3.1 (CP3.1, perbaikan temuan CP3), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
+**Status:** v0.4.0 (CP4, tampilan kartu), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
 
 ## Menjalankan
 
@@ -21,7 +21,7 @@ Salin `config.example.toml` menjadi `config.local.toml`, ubah isinya, lalu perik
 cargo run --manifest-path src-tauri/Cargo.toml --example check_config
 ```
 
-Sebelum ada tampilan kartu (CP4), satu entri bisa dijalankan dari terminal dengan id-nya:
+Jendela menampilkan satu kartu per entri; klik kartu untuk menjalankannya. Tanpa jendela, satu entri juga bisa dijalankan dari terminal dengan id-nya:
 
 ```powershell
 cargo run --manifest-path src-tauri/Cargo.toml --example launch_app -- <id>
@@ -36,7 +36,7 @@ Lisensi: MIT (`LICENSE`).
 - Launcher desktop dengan **Tauri v2 + Rust**. Tampilan HTML/CSS/JS biasa tanpa framework.
 - Berdiri sendiri: aplikasi yang diluncurkan tetap di repo dan folder masing-masing. Launcher hanya menyimpan **daftar** (nama, jenis, perintah atau URL, folder kerja).
 - Tiga jenis entri: program lokal, URL, dan server lokal + URL.
-- Tampilan hanya mengirim id entri. Rust yang mencari dan menjalankan perintahnya, tanpa shell perantara.
+- Tampilan hanya menerima id, nama, dan jenis entri, dan hanya mengirim id entri. Rust yang mencari dan menjalankan perintahnya, tanpa shell perantara.
 - Sistem operasi target: Windows 11.
 - Tingkat penerapan guideline: **Ringan**.
 
