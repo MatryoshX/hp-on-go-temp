@@ -132,7 +132,10 @@ fn the_window_asks_only_for_allowed_commands() {
         seen.extend(invoked_commands(&text));
     }
     seen.sort();
-    assert_eq!(seen, ["launch_app", "list_apps"]);
+    assert_eq!(
+        seen,
+        ["launch_app", "list_apps", "running_apps", "stop_app"]
+    );
     for command in seen {
         let permission = format!("allow-{}", command.replace('_', "-"));
         assert!(allowed.contains(&permission), "{command} is not allowed");
@@ -150,7 +153,7 @@ fn hidden_attribute_really_hides() {
     );
     // The elements the script reveals must start hidden.
     let html = read("index.html");
-    for id in ["problem", "empty"] {
+    for id in ["problem", "empty", "search", "no-match"] {
         let start = html.find(&format!("id=\"{id}\"")).expect("element exists");
         let tag = html[start..].split('>').next().expect("tag end");
         assert!(tag.contains(" hidden"), "#{id} does not start hidden");
@@ -207,7 +210,7 @@ fn the_contrast_formula_matches_known_values() {
 }
 
 /// (text color, background it is drawn on), as used in `style.css`.
-const TEXT_ON_BACKGROUND: [(&str, &str); 8] = [
+const TEXT_ON_BACKGROUND: [(&str, &str); 15] = [
     ("fg", "bg"),
     ("fg", "card-bg"),
     ("muted", "card-bg"),
@@ -216,6 +219,13 @@ const TEXT_ON_BACKGROUND: [(&str, &str); 8] = [
     ("error", "bg"),
     ("muted", "bg"),
     ("accent", "bg"),
+    ("ok", "card-bg"),
+    ("on-badge", "badge-0"),
+    ("on-badge", "badge-1"),
+    ("on-badge", "badge-2"),
+    ("on-badge", "badge-3"),
+    ("on-badge", "badge-4"),
+    ("on-badge", "badge-5"),
 ];
 
 #[test]

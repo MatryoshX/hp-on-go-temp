@@ -153,3 +153,27 @@ fn example_file_is_valid_on_windows() {
         assert_eq!(parse(text).expect("valid example").apps.len(), 3);
     }
 }
+
+#[test]
+fn a_category_is_optional_and_trimmed() {
+    let text = with_version(&format!(
+        "{}category = '  Tools '\n{}",
+        program("a"),
+        program("b")
+    ));
+    let apps = parse(&text).expect("valid").apps;
+    assert_eq!(apps[0].category.as_deref(), Some("Tools"));
+    assert_eq!(apps[1].category, None);
+}
+
+#[test]
+fn a_blank_category_is_rejected_by_id() {
+    let message = invalid(&format!("{}category = '  '\n", program("a")));
+    assert_eq!(message, "app 'a': category is empty");
+}
+
+#[test]
+fn a_category_of_the_wrong_type_does_not_echo_the_value() {
+    let message = invalid(&format!("{}category = 123456\n", program("a")));
+    assert!(!message.contains("123456"), "{message}");
+}

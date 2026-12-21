@@ -12,6 +12,14 @@
   --accent: #0b57d0;
   --error: #b3261e;
   --border: #8a93a0;
+  --ok: #1e6b34;
+  --on-badge: #ffffff;
+  --badge-0: #0b57d0;
+  --badge-1: #146c43;
+  --badge-2: #a8071a;
+  --badge-3: #7a4b00;
+  --badge-4: #6d3ab0;
+  --badge-5: #00677a;
 }
 
 * {
@@ -63,6 +71,35 @@ code {
   color: var(--error);
 }
 
+.search {
+  width: 100%;
+  max-width: 24rem;
+  margin: 0 0 1.25rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  color: var(--fg);
+  font: inherit;
+}
+
+.search::placeholder {
+  color: var(--muted);
+}
+
+.search:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.group {
+  margin: 0 0 1.5rem;
+}
+
+.group-title {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
@@ -82,8 +119,8 @@ code {
 
 .card-button {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  align-items: center;
+  gap: 0.75rem;
   width: 100%;
   padding: 1rem;
   background: none;
@@ -104,6 +141,65 @@ code {
 }
 
 .card-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.card-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  color: var(--on-badge);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.badge-0 { background: var(--badge-0); }
+.badge-1 { background: var(--badge-1); }
+.badge-2 { background: var(--badge-2); }
+.badge-3 { background: var(--badge-3); }
+.badge-4 { background: var(--badge-4); }
+.badge-5 { background: var(--badge-5); }
+
+.card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.card-state {
+  color: var(--ok);
+  font-size: 0.85rem;
+}
+
+.card-state:empty {
+  display: none;
+}
+
+.stop-button {
+  margin: 0 1rem 1rem;
+  padding: 0.4rem 0.75rem;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.stop-button:hover {
+  outline: 2px solid var(--error);
+}
+
+.stop-button:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.stop-button:disabled {
   cursor: progress;
   opacity: 0.7;
 }
@@ -143,5 +239,13 @@ code {
     --accent: #8ab4f8;
     --error: #ff8a80;
     --border: #6b7686;
+    --ok: #81c995;
+    --on-badge: #14171c;
+    --badge-0: #8ab4f8;
+    --badge-1: #81c995;
+    --badge-2: #f6aea9;
+    --badge-3: #fdd663;
+    --badge-4: #d7aefb;
+    --badge-5: #78d9ec;
   }
 }

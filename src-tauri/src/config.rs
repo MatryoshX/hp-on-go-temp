@@ -19,6 +19,8 @@ pub struct Config {
 pub struct App {
     pub id: String,
     pub name: String,
+    /// Optional heading the card is listed under.
+    pub category: Option<String>,
     pub kind: Kind,
 }
 
@@ -80,6 +82,7 @@ struct RawConfig {
 struct RawApp {
     id: String,
     name: String,
+    category: Option<String>,
     kind: String,
     command: Option<String>,
     args: Option<Vec<String>>,
@@ -149,6 +152,7 @@ fn validate(raw: RawApp) -> Result<App, ConfigError> {
     let RawApp {
         id,
         name,
+        category,
         kind,
         command,
         args,
@@ -161,6 +165,10 @@ fn validate(raw: RawApp) -> Result<App, ConfigError> {
     }
     if name.trim().is_empty() {
         return Err(entry_error(&id, "name is empty"));
+    }
+    let category = category.map(|text| text.trim().to_owned());
+    if category.as_deref() == Some("") {
+        return Err(entry_error(&id, "category is empty"));
     }
 
     let (runs, opens) = match kind.as_str() {
@@ -215,7 +223,12 @@ fn validate(raw: RawApp) -> Result<App, ConfigError> {
         (None, Some(url)) => Kind::Url(url),
         (None, None) => unreachable!("every kind runs a command or opens a url"),
     };
-    Ok(App { id, name, kind })
+    Ok(App {
+        id,
+        name,
+        category,
+        kind,
+    })
 }
 
 #[cfg(test)]

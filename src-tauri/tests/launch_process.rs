@@ -8,7 +8,8 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use homepage_lib::config::{self, App, Kind, Launch};
-use homepage_lib::launch::{run_by_id, run_with, LaunchError, Opener};
+use homepage_lib::launch::{run_by_id, run_tracked, run_with, LaunchError, Opener};
+use homepage_lib::running::{Running, StopError};
 
 const NO_OPENER: Opener = Opener::plain("homepage-test-opener-that-does-not-exist");
 
@@ -50,6 +51,7 @@ fn app(kind: Kind) -> App {
     App {
         id: "t".into(),
         name: "T".into(),
+        category: None,
         kind,
     }
 }
@@ -146,7 +148,7 @@ fn a_missing_program_or_folder_is_reported_without_the_arguments() {
 fn unknown_ids_are_rejected() {
     let config = config::parse("version = 1\n").expect("valid");
     assert_eq!(
-        run_by_id(&config, "nope"),
+        run_by_id(&config, "nope", &Running::default()),
         Err(LaunchError::UnknownId("nope".into()))
     );
 }
@@ -280,5 +282,102 @@ fn the_opener_gets_its_fixed_arguments_first_and_the_url_as_one_argument() {
     run_with(&app(Kind::Url(url.into())), &opener, Duration::from_secs(1)).expect("opened");
     let lines = read_report(&report);
     assert_eq!(lines[1..lines.len() - 1], [format!("{url:?}")]);
+    let _ = fs::remove_dir_all(dir.parent().expect("base"));
+}
+
+/// A `server` entry whose program stays alive (`--stay`) and whose port answers, so that
+/// `run_tracked` finishes at once. The returned listener must outlive the test.
+fn staying_server(dir: &Path, report: &str) -> (Kind, TcpListener) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let url = format!(
+        "http://127.0.0.1:{}",
+        listener.local_addr().expect("address").port()
+    );
+    let kind = Kind::Server {
+        launch: launch(dir, &[report, "--stay"]),
+        url,
+    };
+    (kind, listener)
+}
+
+#[test]
+fn a_started_server_is_listed_and_can_be_stopped() {
+    let (dir, report) = scratch("track");
+    let (server, _listener) = staying_server(&dir, &report);
+    let running = Running::default();
+    let program = helper();
+    let opener = Opener::plain(&program);
+    run_tracked(&app(server), &opener, Duration::from_secs(10), &running).expect("started");
+    read_report(&report);
+    assert_eq!(running.ids(), ["t"]);
+    assert_eq!(running.stop("t"), Ok(()));
+    assert!(running.ids().is_empty());
+    assert_eq!(running.stop("t"), Err(StopError::NotRunning));
+    let _ = fs::remove_dir_all(dir.parent().expect("base"));
+}
+
+#[test]
+fn a_running_server_is_not_started_twice_only_its_url_is_opened() {
+    let (dir, report) = scratch("twice");
+    let (server, _listener) = staying_server(&dir, &report);
+    let app = app(server);
+    let running = Running::default();
+    let program = helper();
+    let opener = Opener::plain(&program);
+    run_tracked(&app, &opener, Duration::from_secs(10), &running).expect("started");
+    read_report(&report);
+    fs::remove_file(&report).expect("remove the first report");
+
+    run_tracked(&app, &opener, Duration::from_secs(10), &running).expect("opened again");
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(!Path::new(&report).exists(), "a second server was started");
+    assert_eq!(running.ids(), ["t"]);
+    running.stop("t").expect("stopped");
+    let _ = fs::remove_dir_all(dir.parent().expect("base"));
+}
+
+#[test]
+fn a_server_that_never_answers_can_still_be_stopped() {
+    let (dir, report) = scratch("silent");
+    let server = Kind::Server {
+        launch: launch(&dir, &[&report, "--stay"]),
+        url: format!("http://127.0.0.1:{}", closed_port()),
+    };
+    let running = Running::default();
+    let limit = Duration::from_millis(600);
+    let result = run_tracked(&app(server), &NO_OPENER, limit, &running);
+    assert_eq!(result, Err(LaunchError::ServerTimeout(limit)));
+    assert_eq!(running.ids(), ["t"]);
+    running.stop("t").expect("stopped");
+    let _ = fs::remove_dir_all(dir.parent().expect("base"));
+}
+
+#[test]
+fn a_server_that_died_at_start_is_not_listed() {
+    let (dir, report) = scratch("died");
+    let server = Kind::Server {
+        launch: launch(&dir, &[&report, "--fail"]),
+        url: format!("http://127.0.0.1:{}", closed_port()),
+    };
+    let running = Running::default();
+    let result = run_tracked(&app(server), &NO_OPENER, Duration::from_secs(20), &running);
+    assert_eq!(result, Err(LaunchError::ServerExited(Some(3))));
+    assert!(running.ids().is_empty());
+    let _ = fs::remove_dir_all(dir.parent().expect("base"));
+}
+
+#[test]
+fn programs_and_urls_are_never_tracked() {
+    let (dir, report) = scratch("untracked");
+    let running = Running::default();
+    run_tracked(
+        &app(Kind::Program(launch(&dir, &[&report]))),
+        &NO_OPENER,
+        Duration::from_secs(1),
+        &running,
+    )
+    .expect("started");
+    read_report(&report);
+    assert!(running.ids().is_empty());
     let _ = fs::remove_dir_all(dir.parent().expect("base"));
 }

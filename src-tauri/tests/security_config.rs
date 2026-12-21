@@ -21,20 +21,36 @@ fn csp_allows_no_external_source() {
 }
 
 #[test]
-fn window_may_only_list_and_launch_apps() {
+fn window_may_only_list_launch_and_stop_apps() {
     let capability = parse(include_str!("../capabilities/default.json"));
     assert_eq!(
         capability["permissions"],
-        serde_json::json!(["allow-launch-app", "allow-list-apps"])
+        serde_json::json!([
+            "allow-launch-app",
+            "allow-list-apps",
+            "allow-stop-app",
+            "allow-running-apps"
+        ])
     );
 }
 
 #[test]
-fn only_the_two_commands_are_registered() {
-    let build = include_str!("../build.rs");
-    assert!(build.contains(r#".commands(&["launch_app", "list_apps"])"#));
-    let lib = include_str!("../src/lib.rs");
-    assert!(lib.contains("generate_handler![launch_app, list_apps]"));
+fn only_the_four_commands_are_registered() {
+    // rustfmt may split these lists over several lines, so whitespace is ignored.
+    let squeeze = |text: &str| text.split_whitespace().collect::<String>();
+    let build = squeeze(include_str!("../build.rs"));
+    assert!(
+        build.contains(r#".commands(&["launch_app","list_apps","stop_app","running_apps",]);"#)
+            || build
+                .contains(r#".commands(&["launch_app","list_apps","stop_app","running_apps"]);"#)
+    );
+    let lib = squeeze(include_str!("../src/lib.rs"));
+    let handler = "generate_handler![launch_app,list_apps,stop_app,running_apps";
+    let after = lib.split(handler).nth(1).expect("the command list changed");
+    assert!(
+        after.starts_with(']') || after.starts_with(",]"),
+        "more commands"
+    );
 }
 
 #[test]

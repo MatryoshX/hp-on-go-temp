@@ -18,7 +18,10 @@
       <p id="empty" class="notice" hidden>
         The app list is empty. Add entries to <code>config.local.toml</code>.
       </p>
-      <ul id="cards" class="cards"></ul>
+      <input id="search" class="search" type="search" placeholder="Search apps"
+             aria-label="Search apps" autocomplete="off" hidden>
+      <p id="no-match" class="notice" hidden>No app matches your search.</p>
+      <div id="groups"></div>
     </main>
   </body>
 </html>

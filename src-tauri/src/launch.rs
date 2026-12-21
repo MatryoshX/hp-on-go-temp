@@ -8,6 +8,7 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use crate::config::{App, Config, Kind, Launch};
+use crate::running::Running;
 
 /// How long a `server` entry may take before its port must answer.
 pub const SERVER_WAIT: Duration = Duration::from_secs(15);
@@ -101,32 +102,51 @@ pub fn find<'a>(config: &'a Config, id: &str) -> Result<&'a App, LaunchError> {
         .ok_or_else(|| LaunchError::UnknownId(id.to_owned()))
 }
 
-pub fn run_by_id(config: &Config, id: &str) -> Result<(), LaunchError> {
-    run(find(config, id)?)
+pub fn run_by_id(config: &Config, id: &str, running: &Running) -> Result<(), LaunchError> {
+    run_tracked(find(config, id)?, &BROWSER_OPENER, SERVER_WAIT, running)
 }
 
+/// Starts an app without remembering anything about it; a `server` started this way cannot
+/// be stopped from the launcher. Tests and the command-line example use it.
 pub fn run(app: &App) -> Result<(), LaunchError> {
     run_with(app, &BROWSER_OPENER, SERVER_WAIT)
 }
 
 /// `opener` and `wait_limit` are parameters only so tests can replace them.
 pub fn run_with(app: &App, opener: &Opener, wait_limit: Duration) -> Result<(), LaunchError> {
+    run_tracked(app, opener, wait_limit, &Running::default())
+}
+
+/// A `server` that is still running is not started twice: its URL is just opened again.
+pub fn run_tracked(
+    app: &App,
+    opener: &Opener,
+    wait_limit: Duration,
+    running: &Running,
+) -> Result<(), LaunchError> {
     match &app.kind {
         Kind::Program(launch) => start(launch, Console::Hidden).map(|_child| ()),
         Kind::Url(url) => open_url_with(opener, url),
         Kind::Server { launch, url } => {
             // Checked first so a bad url does not leave a server running.
             check_url(url)?;
+            if running.is_running(&app.id) {
+                return open_url_with(opener, url);
+            }
             let mut child = start(launch, Console::Visible)?;
-            if let Some(addrs) = loopback_addrs(url) {
-                wait_until_ready(&addrs, wait_limit, || match child.try_wait() {
+            let waited = match loopback_addrs(url) {
+                Some(addrs) => wait_until_ready(&addrs, wait_limit, || match child.try_wait() {
                     // A clean exit may be a launcher that handed over to another process.
                     Ok(Some(status)) if !status.success() => {
                         Some(LaunchError::ServerExited(status.code()))
                     }
                     _ => None,
-                })?;
-            }
+                }),
+                None => Ok(()),
+            };
+            // Kept whatever the wait said, so a server that is slow or silent can be stopped.
+            running.track(&app.id, child);
+            waited?;
             open_url_with(opener, url)
         }
     }

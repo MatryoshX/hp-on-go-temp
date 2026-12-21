@@ -1,6 +1,7 @@
 //! Test helper for `tests/launch_process.rs`. Writes its working folder and its arguments
 //! (one per line, in debug form) to the file named by the first argument, then a `done`
-//! line. With `--fail` among the arguments it exits with code 3.
+//! line. With `--fail` among the arguments it exits with code 3; with `--stay` it keeps
+//! running for a minute, like a server (tests stop it).
 
 #![forbid(unsafe_code)]
 
@@ -18,6 +19,9 @@ fn main() -> ExitCode {
     lines.push("done".to_owned());
     // Ignored on purpose: the opener test passes a URL here, which is not a usable path.
     let _ = std::fs::write(report, lines.join("\n"));
+    if rest.iter().any(|arg| arg == "--stay") {
+        std::thread::sleep(std::time::Duration::from_secs(60));
+    }
     if rest.iter().any(|arg| arg == "--fail") {
         ExitCode::from(3)
     } else {

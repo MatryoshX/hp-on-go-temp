@@ -11,7 +11,7 @@ const DIR: &str = if cfg!(windows) {
 fn sample() -> Config {
     parse(&format!(
         "version = 1\n\
-         [[apps]]\nid = 'avatar'\nname = 'アバター Générateur'\nkind = 'program'\n\
+         [[apps]]\nid = 'avatar'\nname = 'アバター Générateur'\ncategory = 'Tools'\nkind = 'program'\n\
          command = 'python'\nargs = ['--token', 'SECRET-ARG']\ncwd = '{DIR}'\n\
          [[apps]]\nid = 'docs'\nname = 'Docs'\nkind = 'url'\nurl = 'https://example.com/?key=SECRET-URL'\n\
          [[apps]]\nid = 'web'\nname = 'Web'\nkind = 'server'\ncommand = 'cargo'\n\
@@ -21,18 +21,25 @@ fn sample() -> Config {
 }
 
 #[test]
-fn lists_id_name_and_kind_in_file_order() {
+fn lists_id_name_category_and_kind_in_file_order() {
     let list = summaries(&sample());
     let seen: Vec<_> = list
         .iter()
-        .map(|a| (a.id.as_str(), a.name.as_str(), a.kind))
+        .map(|a| {
+            (
+                a.id.as_str(),
+                a.name.as_str(),
+                a.category.as_deref(),
+                a.kind,
+            )
+        })
         .collect();
     assert_eq!(
         seen,
         [
-            ("avatar", "アバター Générateur", "program"),
-            ("docs", "Docs", "url"),
-            ("web", "Web", "server"),
+            ("avatar", "アバター Générateur", Some("Tools"), "program"),
+            ("docs", "Docs", None, "url"),
+            ("web", "Web", None, "server"),
         ]
     );
 }

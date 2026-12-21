@@ -24,7 +24,10 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 | Jenis entri | `program` (jalankan perintah dari folder kerja), `url` (buka di browser), `server` (jalankan server lokal, lalu buka URL-nya) |
 | Cara menjalankan | Tanpa shell perantara; perintah dan argumen dipisah |
 | Pemicu dari tampilan | Hanya id entri; Rust mencari perintahnya di konfigurasi |
-| Jembatan tampilan ke Rust | `withGlobalTauri: true` (objek `window.__TAURI__`), karena tampilan tanpa bundler tidak bisa mengimpor pustaka Tauri. Hanya dua perintah: `list_apps` (mengirim id, nama, jenis; tidak pernah perintah, argumen, folder, atau URL) dan `launch_app` (disetujui pemilik 2026-12-20, CP4) |
+| Jembatan tampilan ke Rust | `withGlobalTauri: true` (objek `window.__TAURI__`), karena tampilan tanpa bundler tidak bisa mengimpor pustaka Tauri. Empat perintah: `list_apps` (mengirim id, nama, kategori, jenis; tidak pernah perintah, argumen, folder, atau URL), `launch_app` (disetujui pemilik 2026-12-20, CP4), serta `running_apps` (id server yang berjalan) dan `stop_app` (hanya id; disetujui pemilik 2026-12-21, CP5) |
+| Ikon kartu | Huruf awal nama dalam kotak berwarna (enam warna token CSS, dipilih dari id); tanpa berkas gambar, CSP tidak berubah (diputuskan pemilik 2026-12-21, CP5) |
+| Kategori dan pencarian | Bidang opsional `category` di konfigurasi (format tetap versi 1); kartu dikelompokkan per kategori, tanpa kategori di bagian "Other" bila ada judul lain; pencarian di tampilan mencocokkan nama dan kategori (CP5) |
+| Status dan berhenti (`server`) | Rust mencatat proses server yang ia mulai; tampilan menanyakan daftarnya tiap 2 detik; Stop mengakhiri proses beserta anak-anaknya (`taskkill /T /F` di Windows); klik kartu server yang berjalan hanya membuka URL-nya lagi (diputuskan pemilik 2026-12-21, CP5) |
 | Tema | Mengikuti pengaturan terang atau gelap Windows; warna lewat token CSS yang diuji kontrasnya (disetujui pemilik 2026-12-20, CP4) |
 | Membuka URL | Memanggil `rundll32.exe url.dll,FileProtocolHandler <url>` langsung (tanpa shell, tanpa dependensi baru). Semula `explorer.exe` (2026-12-18), diganti di CP3.1 karena URL dengan `&` membuka File Explorer (disetujui pemilik 2026-12-20) |
 | Jendela konsol (Windows) | Entri `program` tanpa jendela konsol; entri `server` dengan konsol terlihat (diputuskan pemilik 2026-12-18) |
@@ -41,9 +44,7 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 
 ### Keputusan yang masih terbuka
 
-| Hal | Diputuskan di |
-|---|---|
-| Apakah CP5 dipecah | Awal CP5, menurut ukuran |
+Tidak ada. CP5 tidak dipecah (diputuskan pemilik 2026-12-21; sekitar 300 baris, di bawah batas 600).
 
 ## 4. Model ancaman (jujur)
 
@@ -53,13 +54,16 @@ Launcher desktop pribadi untuk menjalankan aplikasi dan tool buatan sendiri (Pyt
 - Karakter khusus di argumen tidak berubah menjadi perintah lain (tanpa shell).
 - Tidak ada koneksi keluar dari launcher itu sendiri, tidak ada telemetri, tidak ada CDN. Menunggu server hanya mencoba `localhost` dan alamat loopback; untuk host lain URL dibuka tanpa menunggu.
 - Pesan error tidak memuat argumen perintah maupun URL (bisa berisi token).
-- Yang dikirim ke tampilan hanya id, nama, dan jenis entri. Perintah, argumen, folder kerja, dan URL tetap di Rust (diuji).
+- Yang dikirim ke tampilan hanya id, nama, kategori, dan jenis entri. Perintah, argumen, folder kerja, dan URL tetap di Rust (diuji).
+
+- Tombol Stop hanya bisa mengakhiri proses `server` yang dimulai launcher ini dan masih tercatat; id lain ditolak.
 
 **TIDAK dilindungi:**
 - Siapa pun atau program apa pun yang bisa mengedit file konfigurasi bisa membuat launcher menjalankan program apa pun. Perlindungannya adalah izin file Windows, bukan fitur launcher.
 - Program yang diluncurkan berjalan dengan hak akses penggunamu, tanpa sandbox.
-- Skrip apa pun yang berjalan di jendela bisa memanggil dua perintah di atas lewat `window.__TAURI__`. Perlindungannya: CSP (tidak ada skrip dari luar), tidak ada `innerHTML`, dan capabilities yang hanya mengizinkan dua perintah itu.
+- Skrip apa pun yang berjalan di jendela bisa memanggil empat perintah di atas lewat `window.__TAURI__`. Perlindungannya: CSP (tidak ada skrip dari luar), tidak ada `innerHTML`, dan capabilities yang hanya mengizinkan empat perintah itu.
 - Komputer yang sudah terinfeksi.
+- Server yang dimulai sebelum launcher ditutup tidak tercatat lagi setelah launcher dibuka ulang (prosesnya tetap berjalan dan tidak bisa dihentikan dari launcher). Server yang menyerahkan tugas ke proses lain lalu keluar sendiri juga tidak terlacak.
 - Aplikasi yang diluncurkan: keamanannya tanggung jawab project masing-masing.
 
 ## 5. Aturan keamanan yang tidak boleh dilanggar
@@ -136,9 +140,16 @@ Ukuran = perkiraan baris efektif di luar tes, dokumen, skrip, dan data. Dinyatak
   - Kontras warna minimal 4,5:1, dihitung dari token CSS (tes).
   - Manual: klik kartu menjalankan aplikasi yang benar.
 
-### CP5 - Poles (v0.5.0, sekitar 250 baris, dapat dipecah)
-- Isi: ikon, kategori, pencarian, status server lokal, tombol berhenti untuk entri `server`.
-- Selesai bila: ditentukan di awal CP5 setelah CP4 selesai (CP yang belum dikerjakan boleh berubah atas keputusan pemilik, dicatat).
+### CP5 - Poles (v0.5.0, sekitar 300 baris, tidak dipecah)
+- Isi: ikon huruf awal berwarna, kategori, pencarian, status server lokal, tombol berhenti untuk entri `server`.
+- Dependensi baru: tidak ada.
+- Konsep yang muncul: proses anak dan pohon proses (kenapa mematikan satu proses tidak cukup), `taskkill`, penyimpanan keadaan bersama di Rust (`Mutex`), polling berkala dari tampilan, bidang opsional di format berversi.
+- Selesai bila:
+  - Kategori opsional: `category` kosong ditolak, bidang yang tidak ada tetap berlaku; kartu dikelompokkan dan yang tanpa kategori di bagian "Other" (tes).
+  - Pencarian menyembunyikan kartu yang tidak cocok dan grup kosong, status kartu tidak hilang (diuji di DOM tiruan).
+  - `running_apps` dan `stop_app` mengirim dan menerima hanya id; capabilities tepat empat izin; tidak ada `innerHTML` dan kontras minimal 4,5:1 termasuk ikon (tes).
+  - Server yang dimulai tercatat; dimulai dua kali tidak menjalankan proses kedua; yang tidak menjawab tetap bisa dihentikan; yang mati di awal tidak tercatat (tes).
+  - Manual: Stop menutup server beserta konsolnya dan proses anaknya (mis. `npm.cmd` dan `node`), tanpa proses sisa di Task Manager (D1-D8, di `APPLY.md`).
 
 ## 8. Di luar cakupan
 
@@ -157,8 +168,8 @@ Berlaku apa adanya dari `docs/GUIDELINES.md`: bagian 3 (workflow CP, penomoran, 
 | CP2 | Selesai (diverifikasi pemilik di Windows 11) | v0.2.0 | 2026-12-18 |
 | CP3 | Selesai (diverifikasi pemilik di Windows 11; temuan A3 dan CI diperbaiki di CP3.1) | v0.3.0 | 2026-12-20 |
 | CP3.1 | Selesai (diverifikasi pemilik di Windows 11) | v0.3.1 | 2026-12-20 |
-| CP4 | Menunggu verifikasi pemilik | - | - |
-| CP5 | Belum dikerjakan | - | - |
+| CP4 | Selesai (diverifikasi pemilik di Windows 11) | v0.4.0 | 2026-12-20 |
+| CP5 | Menunggu verifikasi pemilik | - | - |
 
 ## 11. Penyimpangan dari guideline
 
@@ -192,3 +203,8 @@ Belum ada.
   Ukuran: sekitar 242 baris efektif di luar tes dan komentar (perkiraan 250): CSS 124, JS 62, HTML 24, Rust 32 (`view.rs` 23, `lib.rs` 9). CSS paling besar karena dua tema dan status fokus, nonaktif, dan error.
   Diuji di sandbox Linux (Rust 1.100.1): 49 tes lulus (36 lama, 13 baru), `fmt` dan `clippy -D warnings` bersih, `--locked` lulus. Lima kerusakan sengaja (`innerHTML` di JS, warna kontras rendah, aturan `[hidden]` dihapus, skrip dari luar, perintah tidak dikenal) masing-masing digagalkan oleh tes yang tepat. Perilaku `app.js` diuji di DOM tiruan (jsdom, Node 22, 13 pemeriksaan, di luar repo): kartu digambar, nama berisi HTML tampil sebagai teks, klik hanya mengirim id, status "Starting..." lalu "Started.", error tampil di kartu yang diklik saja, panel error konfigurasi, daftar kosong, dan halaman dibuka tanpa jembatan Tauri.
   BELUM diuji: jendela WebView2 sebenarnya di Windows 11 (tampilan visual, tema gelap, `window.__TAURI__` saat berjalan), klik kartu yang menjalankan aplikasi sungguhan, `check.ps1`, dan CI Windows dengan tes baru; itulah yang diverifikasi pemilik (C1-C8).
+- 2026-12-21, verifikasi CP4: `check.ps1` semua `[OK]`; C1-C8 sesuai; CI hijau; commit `796b72a`, tag `v0.4.0`.
+- 2026-12-21, CP5 (v0.5.0; cakupan CP5 ditetapkan di awal chat): (1) Pemilik memutuskan: ikon huruf awal berwarna (tanpa berkas, CSP tetap), status dan Stop untuk `server` secara lengkap (mengakhiri seluruh pohon proses), dan CP5 tidak dipecah. (2) `category` ditambahkan sebagai bidang opsional tanpa menaikkan versi format. Konsekuensi: build lama menolak file yang memuat `category` (`deny_unknown_fields`); launcher tidak pernah menulis file konfigurasi, jadi tidak ada data yang hilang. Kategori dipotong spasinya dan kosong ditolak. (3) Modul baru `running.rs` (terpisah dari Tauri) mencatat `Child` per id dalam `Mutex`; `run_tracked` mencatat server segera setelah dimulai, apa pun hasil penantian port, sehingga server yang lambat atau diam tetap bisa dihentikan (sebelumnya dilepas begitu saja, lihat catatan CP3 poin 6). Server yang sudah berjalan tidak dimulai dua kali: URL-nya hanya dibuka lagi. (4) Stop di Windows memakai `taskkill.exe /PID n /T /F` langsung (tanpa shell, tanpa jendela, tanpa dependensi baru) karena `Child::kill` hanya mengakhiri proses induk dan meninggalkan anaknya; di sistem lain `Child::kill` (hanya untuk tes). Bila `taskkill` gagal dan proses masih hidup, proses tetap tercatat dan bisa dicoba lagi. (5) Dua perintah baru, `running_apps` dan `stop_app`, didaftarkan di `build.rs` dan diizinkan di capabilities (kini empat izin); aturan keamanan bagian 5 tidak berubah, bagian 3 dan 4 diperbarui. Tes keamanan dan tes tampilan disesuaikan ke empat perintah dan membandingkan daftar tanpa peduli pemecahan baris `rustfmt`. (6) Tampilan: kartu digambar sekali lalu hanya disembunyikan atau ditampilkan oleh pencarian (status tidak hilang); status server ditanyakan tiap 2 detik dan gagalnya satu pertanyaan mempertahankan tampilan terakhir; enam warna ikon berupa token CSS, teks ikon dan teks "Running" ikut tes kontras 4,5:1 di kedua tema. (7) `echo_args` mendapat opsi `--stay` (hidup semenit) untuk tes server.
+  Tidak ada perubahan dependensi, format data (selain bidang opsional di atas), atau profil release.
+  Ukuran: sekitar 295 baris efektif di luar tes dan komentar (perkiraan 300): Rust 122, JS 90, CSS 79, HTML 4. Diuji di sandbox Linux (Rust 1.100.1): 63 tes lulus (49 lama, 14 baru: 6 `running`, 3 konfigurasi, 5 peluncuran), `fmt` dan `clippy -D warnings` bersih, `--locked` lulus. Empat kerusakan sengaja (warna ikon berkontras rendah, izin `stop_app` dihapus, `innerHTML` di JS, elemen pencarian tidak tersembunyi) masing-masing digagalkan oleh tes yang tepat. Perilaku `app.js` diuji di DOM tiruan (jsdom, Node 22, 38 pemeriksaan, di luar repo): pengelompokan dan judul, ikon dari nama berisi HTML atau huruf Jepang, pencarian (nama, kategori, tanpa hasil, spasi saja), status tidak hilang setelah pencarian, status Running dan tombol Stop, hanya id yang dikirim, error Stop tampil di kartunya saja, polling menangkap perubahan dan bertahan saat satu pertanyaan gagal, tanpa polling bila tidak ada server.
+  BELUM diuji: `taskkill` dan pohon proses di Windows 11 (inti fitur Stop), `ping.exe` sebagai proses tes di Windows, jendela WebView2 sebenarnya (tampilan, tema gelap, ikon, kolom cari), perilaku server dengan konsol terlihat saat dihentikan, `check.ps1`, dan CI Windows dengan tes baru; itulah yang diverifikasi pemilik (D1-D8).

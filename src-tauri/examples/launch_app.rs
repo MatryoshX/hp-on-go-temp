@@ -4,6 +4,7 @@
 
 use std::process::ExitCode;
 
+use homepage_lib::running::Running;
 use homepage_lib::{config, launch};
 
 fn main() -> ExitCode {
@@ -20,7 +21,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match launch::run_by_id(&config, &id) {
+    match launch::run_by_id(&config, &id, &Running::default()) {
         Ok(()) => {
             println!("Started '{id}'");
             ExitCode::SUCCESS
