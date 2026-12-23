@@ -2,7 +2,7 @@
 
 Launcher desktop pribadi untuk membuka aplikasi dan tool buatan sendiri dari satu tempat, tanpa perlu masuk ke folder tiap project.
 
-**Status:** v0.5.0 (CP5, poles: ikon, kategori, pencarian, status dan Stop server), menunggu verifikasi pemilik. Lihat `CHANGELOG.md`.
+**Status:** v0.5.0 (CP5, poles: ikon, kategori, pencarian, status dan Stop server), selesai. Berikutnya: `docs/ROADMAP-V2.md`. Lihat `CHANGELOG.md`.
 
 ## Menjalankan
 
@@ -38,19 +38,20 @@ Lisensi: MIT (`LICENSE`).
 - Tiga jenis entri: program lokal, URL, dan server lokal + URL.
 - Tampilan hanya menerima id, nama, kategori, dan jenis entri, dan hanya mengirim id entri. Rust yang mencari dan menjalankan perintahnya, tanpa shell perantara.
 - Sistem operasi target: Windows 11.
-- Tingkat penerapan guideline: **Ringan**.
+- Tingkat penerapan guideline: **Standar** (mulai fase V2).
 
 ## Dokumen
 
 | File | Isi |
 |---|---|
 | `docs/ROADMAP.md` | Acuan tunggal: keputusan terkunci, model ancaman, aturan, daftar CP, pelacak, catatan perubahan |
+| `docs/ROADMAP-V2.md` | Fase pasang, rawat, dan keamanan (CP5.1-CP11) |
 | `docs/GUIDELINES.md` | Guideline coding dan Git (versi 1.1) yang dipakai di semua project |
 | `CHANGELOG.md` | Riwayat versi singkat |
 
 ## Untuk asisten AI di chat baru
 
-1. Clone repo ini, lalu baca `docs/ROADMAP.md` dan `docs/GUIDELINES.md` sebelum menulis apa pun.
+1. Clone repo ini, lalu baca `docs/ROADMAP.md`, `docs/ROADMAP-V2.md`, dan `docs/GUIDELINES.md` sebelum menulis apa pun.
 2. Kerjakan satu CP per chat. Nyatakan perkiraan ukuran di awal.
 3. Kirim hasil sebagai paket dengan `APPLY.md` (guideline bagian 4).
 4. Jangan pernah meminta kredensial atau token GitHub.
