@@ -46,12 +46,12 @@ Lisensi: MIT (`LICENSE`).
 |---|---|
 | `docs/ROADMAP.md` | Acuan tunggal: keputusan terkunci, model ancaman, aturan, daftar CP, pelacak, catatan perubahan |
 | `docs/ROADMAP-V2.md` | Fase pasang, rawat, dan keamanan (CP5.1-CP11) |
-| `docs/GUIDELINES.md` | Guideline coding dan Git (versi 1.1) yang dipakai di semua project |
+| `docs/GUIDELINES.md` | Penunjuk ke guideline coding dan Git di repo terpisah |
 | `CHANGELOG.md` | Riwayat versi singkat |
 
 ## Untuk asisten AI di chat baru
 
-1. Clone repo ini, lalu baca `docs/ROADMAP.md`, `docs/ROADMAP-V2.md`, dan `docs/GUIDELINES.md` sebelum menulis apa pun.
+1. Clone repo ini, lalu baca `docs/ROADMAP.md`, `docs/ROADMAP-V2.md`, dan guideline yang ditunjuk `docs/GUIDELINES.md` sebelum menulis apa pun.
 2. Kerjakan satu CP per chat. Nyatakan perkiraan ukuran di awal.
-3. Kirim hasil sebagai paket dengan `APPLY.md` (guideline bagian 4).
+3. Kirim hasil lewat branch dan Draft PR dengan `APPLY.md`; patch bila connector tidak bisa dipakai (guideline bagian 4).
 4. Jangan pernah meminta kredensial atau token GitHub.
