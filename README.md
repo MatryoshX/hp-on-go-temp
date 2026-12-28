@@ -2,7 +2,7 @@
 
 Launcher desktop pribadi untuk membuka aplikasi dan tool buatan sendiri dari satu tempat, tanpa perlu masuk ke folder tiap project.
 
-**Status:** v0.5.0 (CP5, poles: ikon, kategori, pencarian, status dan Stop server), selesai. Berikutnya: `docs/ROADMAP-V2.md`. Lihat `CHANGELOG.md`.
+**Status:** v0.5.1 (CP5.1, pemeriksaan port server). Berikutnya: CP6 di `docs/ROADMAP-V2.md`. Lihat `CHANGELOG.md`.
 
 ## Menjalankan
 

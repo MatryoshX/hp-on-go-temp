@@ -2,6 +2,7 @@
 //! (one per line, in debug form) to the file named by the first argument, then a `done`
 //! line. With `--fail` among the arguments it exits with code 3; with `--stay` it keeps
 //! running for a minute, like a server (tests stop it).
+//! `--listen=PORT` also opens that loopback port first, then stays the same way.
 
 #![forbid(unsafe_code)]
 
@@ -19,7 +20,13 @@ fn main() -> ExitCode {
     lines.push("done".to_owned());
     // Ignored on purpose: the opener test passes a URL here, which is not a usable path.
     let _ = std::fs::write(report, lines.join("\n"));
-    if rest.iter().any(|arg| arg == "--stay") {
+    let port = rest.iter().find_map(|arg| arg.strip_prefix("--listen="));
+    // Held until the process ends; a port that cannot be opened is a failed server.
+    let listener = match port.map(|port| std::net::TcpListener::bind(format!("127.0.0.1:{port}"))) {
+        Some(Err(_)) => return ExitCode::from(4),
+        listener => listener,
+    };
+    if listener.is_some() || rest.iter().any(|arg| arg == "--stay") {
         std::thread::sleep(std::time::Duration::from_secs(60));
     }
     if rest.iter().any(|arg| arg == "--fail") {

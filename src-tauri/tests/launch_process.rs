@@ -202,24 +202,17 @@ fn a_bad_server_url_starts_nothing() {
 #[test]
 fn a_server_that_answers_gets_its_url_opened() {
     let (dir, report) = scratch("ready");
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-    let url = format!(
-        "http://127.0.0.1:{}",
-        listener.local_addr().expect("address").port()
-    );
-    let server = Kind::Server {
-        launch: launch(&dir, &[&report]),
-        url,
-    };
+    let running = Running::default();
     // The test program doubles as the opener: it starts, so the url was handed over.
-    run_with(
-        &app(server),
+    run_tracked(
+        &app(listening_server(&dir, &report)),
         &Opener::plain(&helper()),
         Duration::from_secs(10),
+        &running,
     )
     .expect("opened");
     read_report(&report);
-    drop(listener);
+    running.stop("t").expect("stopped");
     let _ = fs::remove_dir_all(dir.parent().expect("base"));
 }
 
@@ -285,25 +278,19 @@ fn the_opener_gets_its_fixed_arguments_first_and_the_url_as_one_argument() {
     let _ = fs::remove_dir_all(dir.parent().expect("base"));
 }
 
-/// A `server` entry whose program stays alive (`--stay`) and whose port answers, so that
-/// `run_tracked` finishes at once. The returned listener must outlive the test.
-fn staying_server(dir: &Path, report: &str) -> (Kind, TcpListener) {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-    let url = format!(
-        "http://127.0.0.1:{}",
-        listener.local_addr().expect("address").port()
-    );
-    let kind = Kind::Server {
-        launch: launch(dir, &[report, "--stay"]),
-        url,
-    };
-    (kind, listener)
+/// A `server` entry whose program opens its own port and stays alive, like a real server.
+fn listening_server(dir: &Path, report: &str) -> Kind {
+    let port = closed_port();
+    Kind::Server {
+        launch: launch(dir, &[report, &format!("--listen={port}")]),
+        url: format!("http://127.0.0.1:{port}"),
+    }
 }
 
 #[test]
 fn a_started_server_is_listed_and_can_be_stopped() {
     let (dir, report) = scratch("track");
-    let (server, _listener) = staying_server(&dir, &report);
+    let server = listening_server(&dir, &report);
     let running = Running::default();
     let program = helper();
     let opener = Opener::plain(&program);
@@ -319,7 +306,7 @@ fn a_started_server_is_listed_and_can_be_stopped() {
 #[test]
 fn a_running_server_is_not_started_twice_only_its_url_is_opened() {
     let (dir, report) = scratch("twice");
-    let (server, _listener) = staying_server(&dir, &report);
+    let server = listening_server(&dir, &report);
     let app = app(server);
     let running = Running::default();
     let program = helper();
@@ -379,5 +366,30 @@ fn programs_and_urls_are_never_tracked() {
     .expect("started");
     read_report(&report);
     assert!(running.ids().is_empty());
+    let _ = fs::remove_dir_all(dir.parent().expect("base"));
+}
+
+#[test]
+fn a_port_taken_by_another_program_stops_the_server_from_starting() {
+    let (dir, report) = scratch("taken");
+    let other = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = other.local_addr().expect("address").port();
+    let server = Kind::Server {
+        launch: launch(&dir, &[&report]),
+        url: format!("http://127.0.0.1:{port}"),
+    };
+    let running = Running::default();
+    // NO_OPENER would report `Spawn` if the other program's page were about to be opened.
+    let error = run_tracked(&app(server), &NO_OPENER, Duration::from_secs(5), &running)
+        .expect_err("refused");
+    assert!(
+        error
+            .to_string()
+            .contains(&format!("port {port} is already in use")),
+        "{error}"
+    );
+    assert!(running.ids().is_empty());
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(!Path::new(&report).exists(), "the server was started");
     let _ = fs::remove_dir_all(dir.parent().expect("base"));
 }

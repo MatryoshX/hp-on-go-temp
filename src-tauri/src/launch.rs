@@ -47,6 +47,8 @@ pub enum LaunchError {
     /// Deliberately carries no URL: a query string could hold a token.
     BadUrl,
     FolderMissing(PathBuf),
+    /// Something already answers on the port of a `server` that was about to be started.
+    PortInUse(u16),
     /// Deliberately carries no arguments, for the same reason.
     Spawn {
         command: String,
@@ -68,6 +70,10 @@ impl fmt::Display for LaunchError {
             Self::FolderMissing(path) => {
                 write!(f, "the working folder does not exist: {}", path.display())
             }
+            Self::PortInUse(port) => write!(
+                f,
+                "port {port} is already in use by another program or an earlier server; close it and try again"
+            ),
             Self::Spawn { command, reason } => {
                 write!(f, "'{command}' could not be started: {reason}")
             }
@@ -133,8 +139,13 @@ pub fn run_tracked(
             if running.is_running(&app.id) {
                 return open_url_with(opener, url);
             }
+            let addrs = loopback_addrs(url);
+            // Otherwise the wait below would take the other program for this server.
+            if let Some(taken) = addrs.iter().flatten().find(|addr| answers(addr)) {
+                return Err(LaunchError::PortInUse(taken.port()));
+            }
             let mut child = start(launch, Console::Visible)?;
-            let waited = match loopback_addrs(url) {
+            let waited = match addrs {
                 Some(addrs) => wait_until_ready(&addrs, wait_limit, || match child.try_wait() {
                     // A clean exit may be a launcher that handed over to another process.
                     Ok(Some(status)) if !status.success() => {
@@ -273,6 +284,10 @@ fn split_host_port(authority: &str, default_port: u16) -> Option<(&str, u16)> {
     }
 }
 
+fn answers(addr: &SocketAddr) -> bool {
+    TcpStream::connect_timeout(addr, CONNECT_TIMEOUT).is_ok()
+}
+
 /// Polls until one address accepts a connection. `failed` reports that the server process
 /// is already gone, which ends the wait early.
 fn wait_until_ready(
@@ -282,10 +297,7 @@ fn wait_until_ready(
 ) -> Result<(), LaunchError> {
     let deadline = Instant::now() + limit;
     loop {
-        if addrs
-            .iter()
-            .any(|addr| TcpStream::connect_timeout(addr, CONNECT_TIMEOUT).is_ok())
-        {
+        if addrs.iter().any(answers) {
             return Ok(());
         }
         if let Some(error) = failed() {

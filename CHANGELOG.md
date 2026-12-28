@@ -2,6 +2,10 @@
 
 Terbaru di atas. Rincian keputusan ada di catatan perubahan `docs/ROADMAP.md`.
 
+## 0.5.1
+
+- CP5.1: entri `server` lokal tidak dimulai bila portnya sudah dipakai; muncul pesan error, dan halaman program lain tidak lagi dibuka. Server yang dimulai launcher ini dan masih berjalan tetap dibuka lagi seperti biasa.
+
 ## 0.5.0
 
 - CP5: kartu punya ikon huruf awal berwarna; kategori opsional (`category`) mengelompokkan kartu; kolom pencarian; entri `server` menampilkan status "Running" dan tombol Stop yang mengakhiri proses beserta anak-anaknya; klik kartu server yang sedang berjalan hanya membuka URL-nya lagi; dua perintah baru `stop_app` dan `running_apps`.

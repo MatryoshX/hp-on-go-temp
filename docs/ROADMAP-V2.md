@@ -36,6 +36,7 @@ Tool lain bisa menyusul. Selama tool asli belum siap, pengujian memakai **tool d
 | Aturan 7: tidak ada kebutuhan kripto | SHA-256 dari `sha2` (bukan algoritma buatan sendiri) | CP6 |
 | Tampilan hanya mengirim id entri | Boleh juga mengirim pilihan dari daftar yang dibuat Rust (mis. huruf drive). Rust memeriksa ulang. Tetap tidak pernah mengirim path, perintah, atau URL | CP6 |
 | Tidak ada koneksi keluar | Koneksi ke GitHub hanya saat pemilik menekan tombol unduh atau cek update | CP8 |
+| Entri `server`: menunggu port lalu membuka URL | Port diperiksa dulu; bila sudah menjawab, server tidak dimulai dan URL tidak dibuka | CP5.1 |
 | Di luar cakupan: installer, pembaruan otomatis | Pasang, hapus, dan update tool masuk cakupan; update **otomatis** tetap di luar cakupan | CP7 |
 
 Empat perintah Tauri dan izin capabilities akan bertambah; tiap CP mendaftarkan perintah barunya beserta izinnya.
@@ -126,8 +127,8 @@ Agar mudah dikelola: data disimpan di folder yang diberikan lewat argumen, punya
 
 | CP | Status | Tag git | Tanggal |
 |---|---|---|---|
-| Dokumen V2 | Menunggu commit | (tanpa tag) | - |
-| CP5.1 | Direncanakan | - | - |
+| Dokumen V2 | Selesai | (tanpa tag, commit non-CP) | - |
+| CP5.1 | Menunggu verifikasi pemilik | v0.5.1 | - |
 | CP6 | Direncanakan | - | - |
 | CP7 | Direncanakan | - | - |
 | CP8 | Direncanakan | - | - |
@@ -138,3 +139,6 @@ Agar mudah dikelola: data disimpan di folder yang diberikan lewat argumen, punya
 ## 12. Catatan perubahan
 
 - 2026-12-22, dokumen V2: disusun dari diskusi perencanaan. (1) Tampil di dalam jendela dikeluarkan atas keputusan pemilik: cm menolak dibingkai dan agje adalah jendela Tkinter, jadi belum ada tool yang bisa memakainya. (2) Zip dari Releases dipilih daripada clone lalu build. (3) cm tetap hanya di flashdisk. (4) Tingkat naik ke Standar karena Homepage akan mengunduh dan menjalankan program. Belum ada kode yang ditulis; repo agje dan cm baru dibaca, belum ada yang dijalankan.
+- 2026-12-25, CP5.1 (v0.5.1; cakupan CP tidak berubah): (1) Masalah direproduksi dengan tes sebelum diperbaiki: port yang dipegang program lain membuat launcher melanjutkan sampai membuka URL. (2) Port loopback dicoba sambung sebelum server dimulai; bila menjawab, muncul error berisi nomor port. Pemeriksaan "server milik sendiri masih berjalan" tetap lebih dulu. URL non-loopback tidak diperiksa. (3) Konsekuensi: server yang tersisa dari sesi launcher sebelumnya, atau yang menyerahkan tugas ke proses lain lalu keluar, kini memunculkan error saat kartunya diklik (dulu halamannya dibuka). Harus ditutup manual. (4) Ini bukan perlindungan terhadap program jahat: program lain masih bisa mengambil port di antara pemeriksaan dan saat server mulai. (5) Tiga tes lama membuka port sebelum server dimulai, jadi program uji `echo_args` mendapat opsi `--listen=PORT` dan membuka portnya sendiri. (6) `scripts/verify-cp5-1.ps1` pertama kali dibuat (bagian 8), fungsi bersama di `scripts/common.ps1`.
+  Tidak ada perubahan dependensi, format data, atau profil release.
+
